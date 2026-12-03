@@ -1,18 +1,20 @@
+/* 데스크톱은 탭 8개가 질문 목록 폭(880px) 안에 한 줄로 들어가도록 글자·여백을 줄였다(SCR-022, 2026-12-03).
+   그보다 좁은 화면에서만 줄을 바꾼다 */
 .faq-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .faq-tabs__tab {
   flex-shrink: 0;
   min-height: 44px;
-  padding: 0 18px;
+  padding: 0 12px;
   border: 1px solid var(--text-muted);
   border-radius: 999px;
   background: var(--bg);
   color: var(--text);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -36,6 +38,7 @@
 @media (max-width: 768px) {
   .faq-tabs {
     flex-wrap: nowrap;
+    gap: 8px;
     margin: 0 -16px;
     padding: 0 16px 4px;
     overflow-x: auto;

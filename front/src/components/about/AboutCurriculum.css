@@ -34,6 +34,28 @@
   visibility: hidden;
 }
 
+/* 보기 화면의 월 칸은 동그라미 뱃지 폭에 맞춘다. "11~12월"처럼 긴 값은 뱃지가 타원으로 늘어난다 (2026-12-03) */
+.about-principle__month:not(.about-curriculum__row) {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+}
+
+.about-principle__month .about-curriculum__month {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 /* 한 줄: 월 | 활동 주제(볼드) | 목표. 칸 사이 공백은 월 칸과 같은 8px(모바일 6px), 넘치면 목표가 아래로 */
 .about-curriculum__body {
   display: flex;
@@ -137,6 +159,20 @@
 .about-curriculum__buttons button:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* 패널 줄이 작아지는 AboutPrinciple.css 768px 구간에 맞춘다 */
+@media (max-width: 768px) {
+  .about-principle__month:not(.about-curriculum__row) {
+    gap: 10px;
+  }
+
+  .about-principle__month .about-curriculum__month {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
 }
 
 @media (max-width: 640px) {
