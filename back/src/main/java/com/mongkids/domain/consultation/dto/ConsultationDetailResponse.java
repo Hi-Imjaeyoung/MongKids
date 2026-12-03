@@ -12,6 +12,7 @@ import com.mongkids.domain.consultation.entity.Gender;
 import com.mongkids.domain.consultation.entity.InstitutionConsultation;
 import com.mongkids.domain.consultation.entity.ParticipantGroup;
 import com.mongkids.domain.consultation.entity.PersonalConsultation;
+import com.mongkids.domain.consultation.entity.PersonalConsultationChild;
 import com.mongkids.domain.consultation.entity.QuoteConsultation;
 import com.mongkids.domain.consultation.entity.QuoteProgram;
 import com.mongkids.domain.consultation.entity.VenueType;
@@ -42,14 +43,12 @@ public record ConsultationDetailResponse(
 	) {
 	}
 
+	// 희망 일정은 2026-12-03 이전 신청이면 null
 	public record Personal(
 		String guardianName,
-		String childName,
-		Gender childGender,
-		LocalDate childBirthDate,
-		Integer childAgeMonths,
+		List<Child> children,
 		String address,
-		boolean attendsDaycare,
+		String preferredSchedule,
 		String temperament,
 		String favoritePlay,
 		String favoriteCharacter,
@@ -57,6 +56,20 @@ public record ConsultationDetailResponse(
 		LocalDateTime healthAgreedAt,
 		String motivation
 	) {
+	}
+
+	public record Child(
+		String name,
+		Gender gender,
+		LocalDate birthDate,
+		Integer ageMonths,
+		boolean attendsDaycare
+	) {
+
+		static Child from(PersonalConsultationChild child) {
+			return new Child(child.getName(), child.getGender(), child.getBirthDate(), child.getAgeMonths(),
+				child.isAttendsDaycare());
+		}
 	}
 
 	// 운동회 견적 신청 (FR-031). 고르지 않은 희망 프로그램은 빈 목록
@@ -83,8 +96,8 @@ public record ConsultationDetailResponse(
 			institution = new Institution(c.getInstitutionName(), c.getPreferredSchedule(), c.getChildAgeRange(),
 				c.getChildCount(), c.getNote());
 		} else if (consultation instanceof PersonalConsultation c) {
-			personal = new Personal(c.getGuardianName(), c.getChildName(), c.getChildGender(), c.getChildBirthDate(),
-				c.getChildAgeMonths(), c.getAddress(), c.isAttendsDaycare(), c.getTemperament(), c.getFavoritePlay(),
+			personal = new Personal(c.getGuardianName(), c.getChildren().stream().map(Child::from).toList(),
+				c.getAddress(), c.getPreferredSchedule(), c.getTemperament(), c.getFavoritePlay(),
 				c.getFavoriteCharacter(), c.getHealthNote(), c.getHealthAgreedAt(), c.getMotivation());
 		} else if (consultation instanceof QuoteConsultation c) {
 			quote = new Quote(c.getInstitutionName(), c.isScheduleUndecided(), c.getEventDate(), c.getEventTime(),

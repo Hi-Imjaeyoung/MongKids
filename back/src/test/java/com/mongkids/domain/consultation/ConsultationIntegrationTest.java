@@ -102,8 +102,11 @@ class ConsultationIntegrationTest {
 		// then
 		long id = objectMapper.readTree(body).path("data").path("id").asLong();
 		PersonalConsultation saved = (PersonalConsultation)consultationRepository.findById(id).orElseThrow();
-		assertThat(saved.getChildGender()).isEqualTo(Gender.MALE);
-		assertThat(saved.getChildBirthDate()).isEqualTo(LocalDate.of(2021, 5, 10));
+		assertThat(saved.getChildren()).extracting("name", "gender", "birthDate")
+			.containsExactly(tuple("김하늘", Gender.MALE, LocalDate.of(2021, 5, 10)),
+				tuple("김바다", Gender.FEMALE, null));
+		assertThat(saved.getChildren().get(1).getAgeMonths()).isEqualTo(18);
+		assertThat(saved.getPreferredSchedule()).isEqualTo("월·일 오후 4시 이후");
 		assertThat(saved.getHealthAgreedAt()).isNotNull();
 		assertThat(saved.getPhone()).isEqualTo("01012345678");
 	}
@@ -140,16 +143,58 @@ class ConsultationIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("개인 상담은 아이가 없거나 4명 이상이면 400을 응답한다")
+	void createPersonal_childrenCount_badRequest() throws Exception {
+		mockMvc.perform(post(PERSONAL_URL).contentType(MediaType.APPLICATION_JSON)
+				.content(personalRequestBody("01012345678", true).replace(CHILDREN_JSON, "[]")))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.fieldErrors[0].field").value("children"));
+
+		String child = "{\"name\": \"아이\", \"gender\": \"MALE\", \"ageMonths\": 30, \"attendsDaycare\": true}";
+		mockMvc.perform(post(PERSONAL_URL).contentType(MediaType.APPLICATION_JSON)
+				.content(personalRequestBody("01012345678", true)
+					.replace(CHILDREN_JSON, "[" + String.join(", ", child, child, child, child) + "]")))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.fieldErrors[0].field").value("children"));
+		assertThat(consultationRepository.count()).isZero();
+	}
+
+	@Test
+	@DisplayName("개인 상담은 희망 요일을 고르지 않거나 희망 시간을 비우면 400을 응답한다")
+	void createPersonal_noPreferredSchedule_badRequest() throws Exception {
+		mockMvc.perform(post(PERSONAL_URL).contentType(MediaType.APPLICATION_JSON)
+				.content(personalRequestBody("01012345678", true).replace("[\"SUNDAY\", \"MONDAY\"]", "[]")))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.fieldErrors[0].field").value("preferredDays"));
+
+		mockMvc.perform(post(PERSONAL_URL).contentType(MediaType.APPLICATION_JSON)
+				.content(personalRequestBody("01012345678", true).replace("\"오후 4시 이후\"", "\" \"")))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.fieldErrors[0].field").value("preferredTime"));
+		assertThat(consultationRepository.count()).isZero();
+	}
+
+	@Test
+	@DisplayName("개인 상담 아이 이름이 비어 있으면 몇 번째 아이인지 fieldErrors로 알려 준다")
+	void createPersonal_blankChildName_badRequest() throws Exception {
+		mockMvc.perform(post(PERSONAL_URL).contentType(MediaType.APPLICATION_JSON)
+				.content(personalRequestBody("01012345678", true).replace("\"김바다\"", "\"\"")))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.fieldErrors[0].field").value("children[1].name"));
+	}
+
+	@Test
 	@DisplayName("개인 상담 필수값이 없으면 400과 fieldErrors를 응답한다")
 	void createPersonal_missingRequired_badRequest() throws Exception {
 		mockMvc.perform(post(PERSONAL_URL).contentType(MediaType.APPLICATION_JSON)
 				.content("""
-					{"guardianName": "", "phone": "01012345678", "childName": "김하늘", "childAgeMonths": 30,
-					 "address": "", "privacyAgreed": true}
+					{"guardianName": "", "phone": "01012345678",
+					 "children": [{"name": "김하늘", "ageMonths": 30, "attendsDaycare": true}],
+					 "address": "", "preferredDays": ["MONDAY"], "preferredTime": "오전", "privacyAgreed": true}
 					"""))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.code").value("C001"))
-			.andExpect(jsonPath("$.error.fieldErrors.length()").value(4));
+			.andExpect(jsonPath("$.error.fieldErrors.length()").value(3));
 	}
 
 	@Test
@@ -196,12 +241,16 @@ class ConsultationIntegrationTest {
 			""".formatted(eventDate, privacyAgreed);
 	}
 
+	private static final String CHILDREN_JSON = "[{\"name\": \"김하늘\", \"gender\": \"MALE\", "
+		+ "\"birthDate\": \"2021-05-10\", \"attendsDaycare\": false}, "
+		+ "{\"name\": \"김바다\", \"gender\": \"FEMALE\", \"ageMonths\": 18, \"attendsDaycare\": true}]";
+
 	private String personalRequestBody(String phone, boolean privacyAgreed) {
 		return """
-			{"guardianName": "김몽키", "phone": "%s", "childName": "김하늘", "childGender": "MALE",
-			 "childBirthDate": "2021-05-10", "address": "서울시 마포구 몽키로 12", "attendsDaycare": false,
+			{"guardianName": "김몽키", "phone": "%s", "children": %s,
+			 "address": "서울시 마포구 몽키로 12", "preferredDays": ["SUNDAY", "MONDAY"], "preferredTime": "오후 4시 이후",
 			 "favoritePlay": "공놀이", "healthNote": "땅콩 알레르기", "privacyAgreed": %s, "healthAgreed": true}
-			""".formatted(phone, privacyAgreed);
+			""".formatted(phone, CHILDREN_JSON, privacyAgreed);
 	}
 
 	private String requestBody(boolean privacyAgreed) {

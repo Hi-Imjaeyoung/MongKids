@@ -10,8 +10,9 @@ export function createInstitutionConsultation(consultation) {
   })
 }
 
-// consultation: { guardianName, phone, childName, childGender, childBirthDate, childAgeMonths, address, attendsDaycare,
-//   temperament, favoritePlay, favoriteCharacter, healthNote, motivation, privacyAgreed, healthAgreed }
+// consultation: { guardianName, phone, children: [{ name, gender, birthDate, ageMonths, attendsDaycare }] (1~3명),
+//   address, preferredDays, preferredTime, temperament, favoritePlay, favoriteCharacter, healthNote, motivation,
+//   privacyAgreed, healthAgreed }
 export function createPersonalConsultation(consultation) {
   return request('/api/v1/personal-consultations', {
     method: 'POST',

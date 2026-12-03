@@ -23,6 +23,7 @@ import com.mongkids.domain.consultation.entity.Gender;
 import com.mongkids.domain.consultation.entity.InstitutionConsultation;
 import com.mongkids.domain.consultation.entity.ParticipantGroup;
 import com.mongkids.domain.consultation.entity.PersonalConsultation;
+import com.mongkids.domain.consultation.entity.PersonalConsultationChild;
 import com.mongkids.domain.consultation.entity.QuoteConsultation;
 import com.mongkids.domain.consultation.entity.QuoteProgram;
 import com.mongkids.domain.consultation.entity.VenueType;
@@ -107,7 +108,10 @@ class AdminConsultationIntegrationTest {
 		mockMvc.perform(get(URL + "/{id}", personalId).cookie(admin))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.type").value("PERSONAL"))
-			.andExpect(jsonPath("$.data.personal.childName").value("아이"))
+			.andExpect(jsonPath("$.data.personal.children[0].name").value("아이"))
+			.andExpect(jsonPath("$.data.personal.children[0].attendsDaycare").value(true))
+			.andExpect(jsonPath("$.data.personal.children[1].ageMonths").value(18))
+			.andExpect(jsonPath("$.data.personal.preferredSchedule").value("수 오전 10시"))
 			.andExpect(jsonPath("$.data.personal.healthAgreedAt").exists())
 			.andExpect(jsonPath("$.data.institution").doesNotExist());
 
@@ -204,11 +208,11 @@ class AdminConsultationIntegrationTest {
 			.phone("01012345678")
 			.privacyAgreedAt(now)
 			.guardianName(guardianName)
-			.childName("아이")
-			.childGender(Gender.MALE)
-			.childBirthDate(LocalDate.of(2021, 5, 3))
+			.children(List.of(
+				new PersonalConsultationChild.ChildInfo("아이", Gender.MALE, LocalDate.of(2021, 5, 3), null, true),
+				new PersonalConsultationChild.ChildInfo("동생", Gender.FEMALE, null, 18, false)))
 			.address("서울시")
-			.attendsDaycare(true)
+			.preferredSchedule("수 오전 10시")
 			.healthNote("땅콩 알레르기")
 			.healthAgreedAt(now)
 			.build()).getId();

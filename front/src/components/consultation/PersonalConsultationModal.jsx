@@ -12,23 +12,26 @@ import {
   personalConsultationFields,
   personalConsultationRules,
   personalFieldErrorMessages,
+  personalPreferredDays,
   personalPrivacyNotice,
   personalStoryFields,
 } from '../../data/consultationContent'
 import './InstitutionConsultationModal.css'
 import './PersonalConsultationModal.css'
 
+// 아이 한 명의 입력 칸. 생년월일/개월 수 전환도 아이마다 따로 둔다
+function emptyChild() {
+  return { name: '', gender: '', ageByBirth: true, birthDate: '', ageMonths: '', attendsDaycare: null }
+}
+
 const initialForm = {
   guardianName: '',
   phoneMiddle: '',
   phoneLast: '',
-  childName: '',
-  childGender: '',
-  ageByBirth: true,
-  childBirthDate: '',
-  childAgeMonths: '',
+  children: [emptyChild()],
   address: '',
-  attendsDaycare: null,
+  preferredDays: [],
+  preferredTime: '',
   temperament: '',
   favoritePlay: '',
   favoriteCharacter: '',
@@ -38,8 +41,13 @@ const initialForm = {
   healthAgreed: false,
 }
 
-// 서버 필드 오류가 이 항목이면 1단계로 돌아가 보여 준다
-const STEP_ONE_FIELDS = ['guardianName', 'phone', 'childName', 'childGender', 'childBirthDate', 'childAgeMonths', 'address', 'attendsDaycare']
+// 서버 필드 오류가 이 항목이면 1단계로 돌아가 보여 준다. 아이 항목은 children[0].name 꼴로 온다
+const STEP_ONE_FIELDS = ['guardianName', 'phone', 'children', 'address', 'preferredDays', 'preferredTime']
+const CHILD_FIELD = /^children\[(\d+)\]\.(\w+)$/
+
+function isStepOneField(field) {
+  return STEP_ONE_FIELDS.some((name) => field === name || field.startsWith(`${name}[`))
+}
 
 const PHONE_PART = /^\d{4}$/
 
@@ -58,9 +66,13 @@ function isValidAgeMonths(value) {
     && months >= personalConsultationRules.ageMonthsMin && months <= personalConsultationRules.ageMonthsMax
 }
 
-function isValidAge(form) {
-  if (form.ageByBirth) return form.childBirthDate !== '' && form.childBirthDate <= today()
-  return isValidAgeMonths(form.childAgeMonths)
+function isValidAge(child) {
+  if (child.ageByBirth) return child.birthDate !== '' && child.birthDate <= today()
+  return isValidAgeMonths(child.ageMonths)
+}
+
+function isValidChild(child) {
+  return child.name.trim() !== '' && child.gender !== '' && isValidAge(child) && child.attendsDaycare !== null
 }
 
 function hasHealthNote(form) {
@@ -73,11 +85,10 @@ function canGoNext(form) {
     form.guardianName.trim() !== '' &&
     PHONE_PART.test(form.phoneMiddle) &&
     PHONE_PART.test(form.phoneLast) &&
-    form.childName.trim() !== '' &&
-    form.childGender !== '' &&
-    isValidAge(form) &&
+    form.children.every(isValidChild) &&
     form.address.trim() !== '' &&
-    form.attendsDaycare !== null
+    form.preferredDays.length > 0 &&
+    form.preferredTime.trim() !== ''
   )
 }
 
@@ -91,12 +102,16 @@ function toRequest(form) {
   return {
     guardianName: form.guardianName.trim(),
     phone: `${personalConsultationFields.phone.prefix}${form.phoneMiddle}${form.phoneLast}`,
-    childName: form.childName.trim(),
-    childGender: form.childGender,
-    childBirthDate: form.ageByBirth ? form.childBirthDate : null,
-    childAgeMonths: form.ageByBirth ? null : Number(form.childAgeMonths),
+    children: form.children.map((child) => ({
+      name: child.name.trim(),
+      gender: child.gender,
+      birthDate: child.ageByBirth ? child.birthDate : null,
+      ageMonths: child.ageByBirth ? null : Number(child.ageMonths),
+      attendsDaycare: child.attendsDaycare,
+    })),
     address: form.address.trim(),
-    attendsDaycare: form.attendsDaycare,
+    preferredDays: form.preferredDays,
+    preferredTime: form.preferredTime.trim(),
     temperament: text(form.temperament),
     favoritePlay: text(form.favoritePlay),
     favoriteCharacter: text(form.favoriteCharacter),
@@ -132,7 +147,10 @@ function NoticeBox({ notice, checked, onChange, className = '' }) {
 function PersonalConsultationModal({ onClose }) {
   const [form, setForm] = useState(initialForm)
   const [step, setStep] = useState(1)
+  const [activeChild, setActiveChild] = useState(0)
   const [fieldErrors, setFieldErrors] = useState({})
+  // 서버가 돌려준 아이별 오류. { 0: { name: '...' } } 꼴
+  const [childErrors, setChildErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
@@ -176,9 +194,52 @@ function PersonalConsultationModal({ onClose }) {
     if (digits.length >= phonePartLength) phoneLastRef.current?.focus()
   }
 
+  // 요일 칩은 누를 때마다 넣고 뺀다. 순서는 서버가 요일 순으로 정리한다
+  const toggleDay = (value) => {
+    update('preferredDays', form.preferredDays.includes(value)
+      ? form.preferredDays.filter((item) => item !== value)
+      : [...form.preferredDays, value])
+  }
+
+  const clearChildError = (index, ...fields) => {
+    setChildErrors((current) => {
+      if (!current[index]) return current
+      const next = { ...current[index] }
+      fields.forEach((field) => delete next[field])
+      return { ...current, [index]: next }
+    })
+  }
+
+  const updateChild = (field, value) => {
+    setForm((current) => ({
+      ...current,
+      children: current.children.map((child, index) => (index === activeChild ? { ...child, [field]: value } : child)),
+    }))
+    clearChildError(activeChild, field)
+    setFieldErrors((current) => ({ ...current, children: undefined }))
+  }
+
   const toggleAgeMode = () => {
-    setForm((current) => ({ ...current, ageByBirth: !current.ageByBirth }))
-    setFieldErrors((current) => ({ ...current, childBirthDate: undefined, childAgeMonths: undefined }))
+    updateChild('ageByBirth', !form.children[activeChild].ageByBirth)
+    clearChildError(activeChild, 'birthDate', 'ageMonths')
+  }
+
+  const addChild = () => {
+    if (form.children.length >= personalConsultationRules.childrenMax) return
+    setForm((current) => ({ ...current, children: [...current.children, emptyChild()] }))
+    setActiveChild(form.children.length)
+  }
+
+  // 지운 탭 뒤의 오류는 한 칸씩 당긴다
+  const removeChild = (removed) => {
+    if (form.children.length <= 1) return
+    setForm((current) => ({ ...current, children: current.children.filter((_, index) => index !== removed) }))
+    setChildErrors((current) => Object.fromEntries(
+      Object.entries(current)
+        .filter(([index]) => Number(index) !== removed)
+        .map(([index, errors]) => [Number(index) > removed ? Number(index) - 1 : Number(index), errors]),
+    ))
+    setActiveChild((current) => (current >= removed ? Math.max(0, current - 1) : current))
   }
 
   const handleNext = (event) => {
@@ -197,10 +258,23 @@ function PersonalConsultationModal({ onClose }) {
       setDone(true)
     } catch (caught) {
       if (caught instanceof ApiError && caught.fieldErrors.length > 0) {
-        setFieldErrors(Object.fromEntries(
-          caught.fieldErrors.map(({ field }) => [field, personalFieldErrorMessages[field] ?? personalFieldErrorMessages.default]),
-        ))
-        if (caught.fieldErrors.some(({ field }) => STEP_ONE_FIELDS.includes(field))) setStep(1)
+        const messageOf = (field) => personalFieldErrorMessages[field] ?? personalFieldErrorMessages.default
+        const nextFieldErrors = {}
+        const nextChildErrors = {}
+        caught.fieldErrors.forEach(({ field }) => {
+          const match = CHILD_FIELD.exec(field)
+          if (!match) {
+            nextFieldErrors[field] = messageOf(field)
+            return
+          }
+          const [, index, name] = match
+          nextChildErrors[index] = { ...nextChildErrors[index], [name]: messageOf(name) }
+        })
+        setFieldErrors(nextFieldErrors)
+        setChildErrors(nextChildErrors)
+        const firstChild = Object.keys(nextChildErrors).map(Number).sort()[0]
+        if (firstChild !== undefined) setActiveChild(firstChild)
+        if (caught.fieldErrors.some(({ field }) => isStepOneField(field))) setStep(1)
       } else {
         setError(personalConsultation.errorMessage)
       }
@@ -209,10 +283,17 @@ function PersonalConsultationModal({ onClose }) {
     }
   }
 
-  const { optional, guardianName, phone, childName, childGender, childAge, address, attendsDaycare } = personalConsultationFields
-  const monthsError = fieldErrors.childAgeMonths
-    ?? (!form.ageByBirth && form.childAgeMonths !== '' && !isValidAgeMonths(form.childAgeMonths)
-      ? personalFieldErrorMessages.childAgeMonths : undefined)
+  const {
+    optional, guardianName, phone, children, childName, childGender, childAge, address, attendsDaycare, schedule,
+  } = personalConsultationFields
+  const child = form.children[activeChild]
+  const errors = childErrors[activeChild] ?? {}
+  const monthsError = errors.ageMonths
+    ?? (!child.ageByBirth && child.ageMonths !== '' && !isValidAgeMonths(child.ageMonths)
+      ? personalFieldErrorMessages.ageMonths : undefined)
+  // 서버 오류가 있거나, 보고 있지 않은 탭인데 덜 적었으면 탭에 표시를 단다
+  const isIncomplete = (item, index) => Object.keys(childErrors[index] ?? {}).length > 0
+    || (index !== activeChild && !isValidChild(item))
   const showHealthNotice = hasHealthNote(form)
 
   return (
@@ -318,72 +399,134 @@ function PersonalConsultationModal({ onClose }) {
                   </fieldset>
                 </div>
 
-                <div className="consult-modal__row">
-                  <div className="consult-modal__field">
-                    <label htmlFor="personal-child" className="consult-modal__label">
-                      {childName.label} <span className="consult-modal__required">*</span>
-                    </label>
-                    <input
-                      id="personal-child"
-                      className="consult-modal__input"
-                      maxLength={personalConsultationRules.nameMax}
-                      placeholder={childName.placeholder}
-                      value={form.childName}
-                      onChange={(event) => update('childName', event.target.value)}
-                    />
-                    <FieldError message={fieldErrors.childName} />
+                <fieldset className="consult-modal__field consult-children">
+                  <legend className="consult-modal__label">
+                    {children.label} <span className="consult-modal__required">*</span>
+                  </legend>
+                  <div className="consult-children__tabs" role="tablist" aria-label={children.tabsLabel}>
+                    {form.children.map((item, index) => (
+                      <button
+                        key={index}
+                        id={`personal-child-tab-${index}`}
+                        type="button"
+                        role="tab"
+                        className={`consult-children__tab ${index === activeChild ? 'consult-children__tab--active' : ''}`}
+                        aria-selected={index === activeChild}
+                        aria-controls="personal-child-panel"
+                        onClick={() => setActiveChild(index)}
+                      >
+                        {children.tabLabel(index)}
+                        {isIncomplete(item, index) && (
+                          <span className="consult-children__mark" role="img" aria-label={children.incomplete}>!</span>
+                        )}
+                      </button>
+                    ))}
+                    {form.children.length < personalConsultationRules.childrenMax && (
+                      <button type="button" className="consult-children__add" onClick={addChild}>
+                        {children.add}
+                      </button>
+                    )}
                   </div>
+                  <p className="consult-modal__hint">{children.hint}</p>
+                  <FieldError message={fieldErrors.children} />
 
-                  <fieldset className="consult-modal__field">
-                    <legend className="consult-modal__label">
-                      {childGender.label} <span className="consult-modal__required">*</span>
-                    </legend>
-                    <ChipGroup
-                      options={childGenders}
-                      selected={form.childGender}
-                      onToggle={(value) => update('childGender', value)}
-                    />
-                    <FieldError message={fieldErrors.childGender} />
-                  </fieldset>
-                </div>
+                  <div
+                    id="personal-child-panel"
+                    className="consult-children__panel"
+                    role="tabpanel"
+                    aria-labelledby={`personal-child-tab-${activeChild}`}
+                  >
+                    <div className="consult-modal__row">
+                      <div className="consult-modal__field">
+                        <label htmlFor="personal-child" className="consult-modal__label">
+                          {childName.label} <span className="consult-modal__required">*</span>
+                        </label>
+                        <input
+                          id="personal-child"
+                          className="consult-modal__input"
+                          maxLength={personalConsultationRules.nameMax}
+                          placeholder={childName.placeholder}
+                          value={child.name}
+                          onChange={(event) => updateChild('name', event.target.value)}
+                        />
+                        <FieldError message={errors.name} />
+                      </div>
 
-                <div className="consult-modal__field">
-                  <div className="consult-age__head">
-                    <label htmlFor="personal-age" className="consult-modal__label">
-                      {form.ageByBirth ? childAge.birthLabel : childAge.monthsLabel} <span className="consult-modal__required">*</span>
-                    </label>
-                    <button type="button" className="consult-age__switch" onClick={toggleAgeMode}>
-                      {form.ageByBirth ? childAge.toMonths : childAge.toBirth}
-                    </button>
-                  </div>
-                  {form.ageByBirth ? (
-                    <input
-                      id="personal-age"
-                      className="consult-modal__input"
-                      type="date"
-                      max={today()}
-                      value={form.childBirthDate}
-                      onChange={(event) => update('childBirthDate', event.target.value)}
-                    />
-                  ) : (
-                    <div className="consult-modal__count">
-                      <input
-                        id="personal-age"
-                        className="consult-modal__input consult-modal__input--count"
-                        type="number"
-                        inputMode="numeric"
-                        min={personalConsultationRules.ageMonthsMin}
-                        max={personalConsultationRules.ageMonthsMax}
-                        placeholder="0"
-                        value={form.childAgeMonths}
-                        onChange={(event) => update('childAgeMonths', event.target.value)}
-                      />
-                      <span>{childAge.monthsUnit}</span>
+                      <fieldset className="consult-modal__field">
+                        <legend className="consult-modal__label">
+                          {childGender.label} <span className="consult-modal__required">*</span>
+                        </legend>
+                        <ChipGroup
+                          options={childGenders}
+                          selected={child.gender}
+                          onToggle={(value) => updateChild('gender', value)}
+                        />
+                        <FieldError message={errors.gender} />
+                      </fieldset>
                     </div>
-                  )}
-                  <p className="consult-modal__hint">{childAge.hint}</p>
-                  <FieldError message={form.ageByBirth ? fieldErrors.childBirthDate : monthsError} />
-                </div>
+
+                    <div className="consult-modal__field">
+                      <div className="consult-age__head">
+                        <label htmlFor="personal-age" className="consult-modal__label">
+                          {child.ageByBirth ? childAge.birthLabel : childAge.monthsLabel} <span className="consult-modal__required">*</span>
+                        </label>
+                        <button type="button" className="consult-age__switch" onClick={toggleAgeMode}>
+                          {child.ageByBirth ? childAge.toMonths : childAge.toBirth}
+                        </button>
+                      </div>
+                      {child.ageByBirth ? (
+                        <input
+                          id="personal-age"
+                          className="consult-modal__input"
+                          type="date"
+                          max={today()}
+                          value={child.birthDate}
+                          onChange={(event) => updateChild('birthDate', event.target.value)}
+                        />
+                      ) : (
+                        <div className="consult-modal__count">
+                          <input
+                            id="personal-age"
+                            className="consult-modal__input consult-modal__input--count"
+                            type="number"
+                            inputMode="numeric"
+                            min={personalConsultationRules.ageMonthsMin}
+                            max={personalConsultationRules.ageMonthsMax}
+                            placeholder="0"
+                            value={child.ageMonths}
+                            onChange={(event) => updateChild('ageMonths', event.target.value)}
+                          />
+                          <span>{childAge.monthsUnit}</span>
+                        </div>
+                      )}
+                      <p className="consult-modal__hint">{childAge.hint}</p>
+                      <FieldError message={child.ageByBirth ? errors.birthDate : monthsError} />
+                    </div>
+
+                    <fieldset className="consult-modal__field">
+                      <legend className="consult-modal__label">
+                        {attendsDaycare.label} <span className="consult-modal__required">*</span>
+                      </legend>
+                      <ChipGroup
+                        options={daycareOptions}
+                        selected={child.attendsDaycare}
+                        onToggle={(value) => updateChild('attendsDaycare', value)}
+                      />
+                      <FieldError message={errors.attendsDaycare} />
+                    </fieldset>
+
+                    {form.children.length > 1 && (
+                      <button
+                        type="button"
+                        className="consult-children__remove"
+                        aria-label={children.remove(activeChild)}
+                        onClick={() => removeChild(activeChild)}
+                      >
+                        {children.removeText}
+                      </button>
+                    )}
+                  </div>
+                </fieldset>
 
                 <div className="consult-modal__field">
                   <label htmlFor="personal-address" className="consult-modal__label">
@@ -402,16 +545,24 @@ function PersonalConsultationModal({ onClose }) {
                   <FieldError message={fieldErrors.address} />
                 </div>
 
-                <fieldset className="consult-modal__field">
+                <fieldset className="consult-modal__field consult-schedule">
                   <legend className="consult-modal__label">
-                    {attendsDaycare.label} <span className="consult-modal__required">*</span>
+                    {schedule.label} <span className="consult-modal__required">*</span>
                   </legend>
                   <ChipGroup
-                    options={daycareOptions}
-                    selected={form.attendsDaycare}
-                    onToggle={(value) => update('attendsDaycare', value)}
+                    options={personalPreferredDays}
+                    selected={form.preferredDays}
+                    onToggle={toggleDay}
                   />
-                  <FieldError message={fieldErrors.attendsDaycare} />
+                  <input
+                    className="consult-modal__input"
+                    aria-label={schedule.timeLabel}
+                    maxLength={personalConsultationRules.preferredTimeMax}
+                    placeholder={schedule.timePlaceholder}
+                    value={form.preferredTime}
+                    onChange={(event) => update('preferredTime', event.target.value)}
+                  />
+                  <FieldError message={fieldErrors.preferredDays ?? fieldErrors.preferredTime} />
                 </fieldset>
 
                 <Button

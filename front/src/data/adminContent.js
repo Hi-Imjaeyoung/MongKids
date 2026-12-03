@@ -1,6 +1,10 @@
 // 관리자 화면(SCR-014) 문구
 
-import { participantGroups, quotePrograms, venueTypes } from './consultationContent'
+import {
+  participantGroups,
+  quotePrograms,
+  venueTypes,
+} from './consultationContent'
 
 export const adminPage = {
   eyebrow: 'MONGKIZ ADMIN',
@@ -83,14 +87,24 @@ export const institutionFields = [
   { key: 'note', label: '특이사항' },
 ]
 
+// 아이 한 명을 한 줄로: "아이 1 · 김하늘 · 남아 · 2022-03-01 · 어린이집 이용 중"
+const formatChild = (child, index) => [
+  `아이 ${index + 1}`,
+  child.name,
+  child.gender === 'MALE' ? '남아' : '여아',
+  child.birthDate ?? `${child.ageMonths}개월`,
+  child.attendsDaycare ? '어린이집 이용 중' : '어린이집 이용하지 않음',
+].join(' · ')
+
+const labelsIn = (options) => (values) =>
+  values.map((value) => options.find((option) => option.value === value)?.label ?? value).join(', ')
+
+// 희망 일정은 2026-12-03 이전 신청이면 비어 있어 줄이 빠진다
 export const personalFields = [
   { key: 'guardianName', label: '보호자 이름' },
-  { key: 'childName', label: '아이 이름' },
-  { key: 'childGender', label: '아이 성별', format: (gender) => (gender === 'MALE' ? '남아' : '여아') },
-  { key: 'childBirthDate', label: '생년월일' },
-  { key: 'childAgeMonths', label: '개월 수', format: (months) => `${months}개월` },
+  { key: 'children', label: '아이', format: (children) => children.map(formatChild).join('\n') },
   { key: 'address', label: '수업 주소' },
-  { key: 'attendsDaycare', label: '어린이집 · 유치원', format: (attends) => (attends ? '이용 중' : '이용하지 않음') },
+  { key: 'preferredSchedule', label: '희망 일정' },
   { key: 'temperament', label: '아이 성향' },
   { key: 'favoritePlay', label: '좋아하는 놀이' },
   { key: 'favoriteCharacter', label: '좋아하는 캐릭터' },
@@ -99,8 +113,6 @@ export const personalFields = [
 ]
 
 // 견적 신청 (FR-031). 응답은 견적 신청 요청(createQuoteConsultation)과 같은 이름으로 받는다
-const labelsOf = (options) => (values) =>
-  values.map((value) => options.find((option) => option.value === value)?.label ?? value).join(', ')
 
 export const quoteFields = [
   { key: 'institutionName', label: '기관·단체명' },
@@ -108,12 +120,12 @@ export const quoteFields = [
   // 서버는 'HH:mm:ss'로 준다
   { key: 'eventTime', label: '시작 시간', format: (time) => time.slice(0, 5) },
   { key: 'scheduleUndecided', label: '행사 일정', format: (undecided) => (undecided ? '일정 미정' : null) },
-  { key: 'venueType', label: '행사 장소', format: (value) => labelsOf(venueTypes)([value]) },
+  { key: 'venueType', label: '행사 장소', format: (value) => labelsIn(venueTypes)([value]) },
   { key: 'address', label: '행사 주소' },
-  { key: 'participantGroups', label: '참여 대상', format: labelsOf(participantGroups) },
+  { key: 'participantGroups', label: '참여 대상', format: labelsIn(participantGroups) },
   { key: 'childCount', label: '아동 인원', format: (count) => `${count}명` },
   { key: 'guardianCount', label: '보호자 인원', format: (count) => `${count}명` },
-  { key: 'programs', label: '희망 프로그램', format: labelsOf(quotePrograms) },
+  { key: 'programs', label: '희망 프로그램', format: labelsIn(quotePrograms) },
   { key: 'note', label: '추가 요청사항' },
 ]
 

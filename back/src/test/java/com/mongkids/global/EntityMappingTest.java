@@ -20,6 +20,7 @@ import com.mongkids.domain.consultation.entity.ConsultationType;
 import com.mongkids.domain.consultation.entity.Gender;
 import com.mongkids.domain.consultation.entity.InstitutionConsultation;
 import com.mongkids.domain.consultation.entity.PersonalConsultation;
+import com.mongkids.domain.consultation.entity.PersonalConsultationChild;
 import com.mongkids.domain.member.entity.Member;
 import com.mongkids.domain.member.entity.MemberRole;
 import com.mongkids.domain.member.entity.Provider;
@@ -74,11 +75,11 @@ class EntityMappingTest {
 			.phone("010-1111-1111")
 			.privacyAgreedAt(agreedAt)
 			.guardianName("보호자")
-			.childName("아이")
-			.childGender(Gender.FEMALE)
-			.childBirthDate(LocalDate.of(2022, 3, 1))
+			.children(List.of(
+				new PersonalConsultationChild.ChildInfo("아이", Gender.FEMALE, LocalDate.of(2022, 3, 1), null, true),
+				new PersonalConsultationChild.ChildInfo("동생", Gender.MALE, null, 12, false)))
 			.address("서울시")
-			.attendsDaycare(true)
+			.preferredSchedule("월·일 저녁 6시")
 			.healthNote("땅콩 알레르기")
 			.healthAgreedAt(agreedAt)
 			.build());
@@ -97,6 +98,10 @@ class EntityMappingTest {
 		assertThat(consultations).extracting(Consultation::getType)
 			.containsExactly(ConsultationType.INSTITUTION, ConsultationType.PERSONAL);
 		assertThat(consultations).extracting(Consultation::getStatus).containsOnly(ConsultationStatus.RECEIVED);
+		PersonalConsultation personal = (PersonalConsultation)consultations.get(1);
+		assertThat(personal.getChildren()).extracting(PersonalConsultationChild::getName).containsExactly("아이", "동생");
+		assertThat(personal.getChildren()).extracting(PersonalConsultationChild::getSortOrder).containsExactly(0, 1);
+		assertThat(personal.getPreferredSchedule()).isEqualTo("월·일 저녁 6시");
 	}
 
 	@Test

@@ -33,6 +33,7 @@ erDiagram
 	review ||--o{ review_image : 포함
 	consultation ||--o| institution_consultation : "type=INSTITUTION"
 	consultation ||--o| personal_consultation : "type=PERSONAL"
+	personal_consultation ||--|{ personal_consultation_child : "아이 1~3명"
 	consultation ||--o| quote_consultation : "type=QUOTE"
 	institution ||--o{ class_session : 열림
 	institution ||--o{ class_series : 정기
@@ -55,7 +56,7 @@ erDiagram
 | 도메인 | 테이블 | 요구사항 |
 |---|---|---|
 | member | `member` | FR-018, FR-019, FR-022 |
-| consultation | `consultation`, `institution_consultation`, `personal_consultation`, `quote_consultation` | FR-001~004, FR-023, FR-031 |
+| consultation | `consultation`, `institution_consultation`, `personal_consultation`, `personal_consultation_child`, `quote_consultation` | FR-001~004, FR-023, FR-031 |
 | post | `post`, `post_image`, `post_comment`, `post_like` (수업 현장), `lab_post`, `lab_post_image`, `lab_post_like` (몽키즈 연구소) | FR-008~012 |
 | review | `review`, `review_image`, `review_code` | FR-012~017, FR-021, FR-029 |
 | attendance | `institution`, `class_series` (정기 수업), `class_session`, `travel_time` (기관 사이 이동 시간), `day_start`, `day_end`, `day_end_image`, `day_end_note`, `day_check_attempt` (근태 관리, 하루 단위), `class_start`, `class_start_attempt`, `class_end`, `class_end_image` (수업 단위, 보관만) | EMP-FR-001~004, 010~015, 020~024 |
@@ -118,18 +119,31 @@ erDiagram
 |---|---|---|---|
 | id | BIGINT | PK, FK → consultation.id | |
 | guardian_name | VARCHAR(50) | NOT NULL | 보호자 이름 |
-| child_name | VARCHAR(50) | NOT NULL | 아이 이름 |
-| child_gender | VARCHAR(10) | NOT NULL | `MALE`, `FEMALE` |
-| child_birth_date | DATE | NULL | 생년월일 |
-| child_age_months | INT | NULL | 개월 수 (생년월일과 둘 중 정확히 하나만 저장, Service 검증) |
 | address | VARCHAR(255) | NOT NULL | 수업받을 주소 |
-| attends_daycare | BIT(1) | NOT NULL | 어린이집 이용 여부 |
+| preferred_schedule | VARCHAR(255) | NULL | 희망 수업 일정. 기관 상담과 같은 형태로 요일(월~일)과 시간 글을 합침(`월·일 오후 4시 이후`). 2026-12-03 이전 신청은 NULL |
 | temperament | TEXT | NULL | 아이 성향 |
 | favorite_play | TEXT | NULL | 좋아하는 놀이·장난감 |
 | favorite_character | TEXT | NULL | 좋아하는 캐릭터·노래 |
 | health_note | TEXT | NULL | 건강·알레르기·주의사항 |
 | health_agreed_at | DATETIME(6) | NULL | 건강정보 별도 동의 시각. `health_note`가 있을 때만 저장(동의 필수), 없으면 NULL |
 | motivation | TEXT | NULL | 신청 이유·기대하는 점 |
+
+- 아이 정보는 `personal_consultation_child`에 둔다(#130). 예전 `child_*`·`attends_daycare` 컬럼은 운영 DDL로 옮긴 뒤 지운다: [sql/2026-12-personal-consultation-children-ddl.sql](sql/2026-12-personal-consultation-children-ddl.sql)
+
+### personal_consultation_child — 개인 상담 신청의 아이 (FR-002, #130)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| consultation_id | BIGINT | NOT NULL, FK → personal_consultation.id (ON DELETE CASCADE) | |
+| sort_order | INT | NOT NULL | 입력 순서(0부터) |
+| name | VARCHAR(50) | NOT NULL | 아이 이름 |
+| gender | VARCHAR(10) | NOT NULL | `MALE`, `FEMALE` |
+| birth_date | DATE | NULL | 생년월일 |
+| age_months | INT | NULL | 개월 수 (생년월일과 둘 중 정확히 하나만 저장, Service 검증) |
+| attends_daycare | BIT(1) | NOT NULL | 어린이집·유치원 이용 여부 |
+
+- 신청 1건에 1~3명(요청 검증). 2026-12-03 이전 신청은 아이 1명을 `sort_order` 0으로 옮겨 담았다.
 
 ### quote_consultation — 운동회 견적 신청 (FR-031)
 
