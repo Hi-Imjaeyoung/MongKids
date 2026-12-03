@@ -87,6 +87,8 @@ class ConsultationServiceTest {
 		assertThat(saved.getNote()).isNull();
 		assertThat(saved.getPrivacyAgreedAt()).isNotNull();
 		then(eventPublisher).should().publishEvent(any(NewConsultationCountChangedEvent.class));
+		// 관리자 요약 메일은 개인 상담만 보낸다 (FR-005)
+		then(eventPublisher).should(never()).publishEvent(any(PersonalConsultationReceivedEvent.class));
 	}
 
 	@Test
@@ -135,6 +137,12 @@ class ConsultationServiceTest {
 		assertThat(saved.getHealthAgreedAt()).isNotNull();
 		assertThat(saved.getPrivacyAgreedAt()).isNotNull();
 		then(eventPublisher).should().publishEvent(any(NewConsultationCountChangedEvent.class));
+		// 관리자 요약 메일 이벤트에는 보호자 이름과 접수 시각만 담는다 (FR-005)
+		ArgumentCaptor<Object> events = ArgumentCaptor.forClass(Object.class);
+		then(eventPublisher).should(times(2)).publishEvent(events.capture());
+		assertThat(events.getAllValues()).filteredOn(PersonalConsultationReceivedEvent.class::isInstance)
+			.singleElement()
+			.isEqualTo(new PersonalConsultationReceivedEvent("김몽키", saved.getPrivacyAgreedAt()));
 	}
 
 	@Test
