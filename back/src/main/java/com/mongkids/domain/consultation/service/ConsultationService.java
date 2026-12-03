@@ -83,6 +83,7 @@ public class ConsultationService {
 	 * 개인 상담 신청을 저장한다 (FR-002). 인증 없이 호출된다 (FR-003).
 	 * 건강 메모가 있을 때만 건강정보 별도 동의를 확인하고 동의 시각을 남긴다 (FR-023).
 	 * 아이는 입력 순서대로, 희망 일정은 기관 상담처럼 {@code "월·일 오후 4시 이후"} 형태로 합쳐 저장한다.
+	 * 저장이 커밋되면 관리자에게 요약 메일을 보낸다 ({@link PersonalConsultationMailNotifier}).
 	 */
 	@Transactional
 	public ConsultationCreateResponse createPersonalConsultation(PersonalConsultationRequest request) {
@@ -113,7 +114,10 @@ public class ConsultationService {
 			.motivation(stripToNull(request.motivation()))
 			.privacyAgreedAt(now)
 			.build();
-		return save(consultation);
+		ConsultationCreateResponse response = save(consultation);
+		// 관리자 요약 메일 (FR-005, ADR-003). 커밋된 뒤에만 보낸다
+		eventPublisher.publishEvent(new PersonalConsultationReceivedEvent(consultation.getGuardianName(), now));
+		return response;
 	}
 
 	/**

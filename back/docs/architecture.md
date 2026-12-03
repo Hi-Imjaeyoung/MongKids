@@ -81,6 +81,8 @@ HTTP Response
 | `JwtProvider`, `TokenCookieManager`, `JwtAuthenticationFilter`, `SecurityResponseWriter`, `AuthProperties` | `global/security` | JWT·쿠키 인증 (아래 7절) |
 | `PageResponse<T>` | `global/common` | 페이지 응답 ([api-guidelines.md](api-guidelines.md)) |
 | `FileStorage`, `S3FileStorage`, `StorageProperties`, `StorageConfig` | `global/storage`, `global/config` | 파일 저장소 (아래 8절) |
+| `MailSender`, `SesMailSender`, `MailProperties`, `MailConfig` | `global/mail`, `global/config` | AWS SES 텍스트 메일. 개인 상담 관리자 요약 메일(FR-005, [ADR-003](../../docs/adr/ADR-003-fast-consultation-check.md))이 `PersonalConsultationMailNotifier`(커밋 후 별도 스레드, 10분에 5통)로 쓴다. `app.mail.from`·`admin-to`가 비면 보내지 않는다 |
+| `NameMasking` | `global/common` | 이름 가리기(홍**). 후기 작성자(FR-014)·상담 접수 메일 |
 
 ## 6. 설정 파일
 

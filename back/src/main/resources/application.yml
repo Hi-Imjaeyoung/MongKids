@@ -80,3 +80,9 @@ app:
   # 기관 사이 이동 시간 (EMP-FR-023). 키가 없어도 기동하고, 추천에서 이동 시간 조회만 실패한다
   kakao-mobility:
     rest-api-key: ${KAKAO_MOBILITY_REST_KEY:}
+  # 개인 상담 접수 관리자 요약 메일 (FR-005, ADR-003). 보내는 주소·받는 주소가 비어 있으면 보내지 않는다
+  mail:
+    from: ${MAIL_FROM:}
+    admin-to: ${MAIL_ADMIN_TO:}
+    admin-url: ${MAIL_ADMIN_URL:https://mongkiz.com/admin?tab=consultations}
+    region: ${AWS_REGION:ap-northeast-2}

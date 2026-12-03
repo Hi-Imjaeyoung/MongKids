@@ -160,8 +160,8 @@ FR-005는 처음에 "상담 신청 저장 시 입력된 전체 내용을 메일�
 
 ### 후속 작업 (2026-12-03 추가)
 - FR-005를 "사이트 안 신규 건수 + 개인 상담 관리자 요약 메일(SES, 10분에 5통)"로 갱신합니다(반영 완료, 2026-12-03).
-- 백엔드: SES SDK 의존성, 메일 설정(보내는 주소·받는 주소·리전, Parameter Store), 커밋 후(`@TransactionalEventListener(AFTER_COMMIT)` 등) 비동기 발송, 10분에 5통 제한, 실패는 로그만. 의존성·설정 추가는 구현 때 사용자 확인 후 진행합니다.
-- 운영: SES 보내는 주소·받는 주소 인증, EC2 역할에 SES 발송 권한 추가, Parameter Store에 받는 주소 등록. `docs/deploy-checklist.md`에 점검 항목을 추가합니다.
+- 백엔드: SES SDK 의존성, 메일 설정(보내는 주소·받는 주소·리전, Parameter Store), 커밋 후(`@TransactionalEventListener(AFTER_COMMIT)` 등) 비동기 발송, 10분에 5통 제한, 실패는 로그만. 의존성·설정 추가는 구현 때 사용자 확인 후 진행합니다. → #131에서 구현(`sesv2` 의존성 사용자 확인 2026-12-03).
+- 운영: SES 보내는 주소·받는 주소 인증, EC2 역할에 SES 발송 권한 추가, Parameter Store에 받는 주소 등록. `docs/deploy-checklist.md`에 점검 항목을 추가합니다. → Q절 추가(#131).
 
 ## 7. 검증 계획
 
