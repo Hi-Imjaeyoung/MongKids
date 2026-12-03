@@ -3,6 +3,7 @@ package com.mongkids.domain.consultation.service;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -27,6 +28,7 @@ import com.mongkids.domain.consultation.entity.ConsultationStatus;
 import com.mongkids.domain.consultation.entity.ConsultationType;
 import com.mongkids.domain.consultation.entity.InstitutionConsultation;
 import com.mongkids.domain.consultation.entity.PersonalConsultation;
+import com.mongkids.domain.consultation.entity.PersonalConsultationChild;
 import com.mongkids.domain.consultation.entity.QuoteConsultation;
 import com.mongkids.domain.consultation.repository.ConsultationRepository;
 import com.mongkids.domain.member.service.MemberService;
@@ -41,14 +43,15 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ConsultationService {
 
-	// 수업은 월~토만 받는다
+	// 기관 수업은 월~토만, 1:1 방문은 일요일도 받는다
 	private static final Map<DayOfWeek, String> DAY_LABELS = Map.of(
 		DayOfWeek.MONDAY, "월",
 		DayOfWeek.TUESDAY, "화",
 		DayOfWeek.WEDNESDAY, "수",
 		DayOfWeek.THURSDAY, "목",
 		DayOfWeek.FRIDAY, "금",
-		DayOfWeek.SATURDAY, "토"
+		DayOfWeek.SATURDAY, "토",
+		DayOfWeek.SUNDAY, "일"
 	);
 
 	static final int MAX_PAGE_SIZE = 100;
@@ -66,7 +69,7 @@ public class ConsultationService {
 	public ConsultationCreateResponse createInstitutionConsultation(InstitutionConsultationRequest request) {
 		InstitutionConsultation consultation = InstitutionConsultation.builder()
 			.institutionName(request.institutionName().strip())
-			.preferredSchedule(toSchedule(request))
+			.preferredSchedule(toInstitutionSchedule(request))
 			.childAgeRange(toAgeRange(request))
 			.childCount(request.childCount())
 			.phone(normalizePhone(request.phone()))
@@ -79,11 +82,12 @@ public class ConsultationService {
 	/**
 	 * 개인 상담 신청을 저장한다 (FR-002). 인증 없이 호출된다 (FR-003).
 	 * 건강 메모가 있을 때만 건강정보 별도 동의를 확인하고 동의 시각을 남긴다 (FR-023).
+	 * 아이는 입력 순서대로, 희망 일정은 기관 상담처럼 {@code "월·일 오후 4시 이후"} 형태로 합쳐 저장한다.
 	 */
 	@Transactional
 	public ConsultationCreateResponse createPersonalConsultation(PersonalConsultationRequest request) {
-		// 생년월일과 개월 수 중 정확히 하나만 받는다
-		if ((request.childBirthDate() == null) == (request.childAgeMonths() == null)) {
+		// 아이마다 생년월일과 개월 수 중 정확히 하나만 받는다
+		if (request.children().stream().anyMatch(child -> (child.birthDate() == null) == (child.ageMonths() == null))) {
 			throw new BusinessException(ErrorCode.INVALID_INPUT);
 		}
 		String healthNote = stripToNull(request.healthNote());
@@ -95,12 +99,12 @@ public class ConsultationService {
 		PersonalConsultation consultation = PersonalConsultation.builder()
 			.guardianName(request.guardianName().strip())
 			.phone(normalizePhone(request.phone()))
-			.childName(request.childName().strip())
-			.childGender(request.childGender())
-			.childBirthDate(request.childBirthDate())
-			.childAgeMonths(request.childAgeMonths())
+			.children(request.children().stream()
+				.map(child -> new PersonalConsultationChild.ChildInfo(child.name().strip(), child.gender(),
+					child.birthDate(), child.ageMonths(), child.attendsDaycare()))
+				.toList())
 			.address(request.address().strip())
-			.attendsDaycare(request.attendsDaycare())
+			.preferredSchedule(toSchedule(request.preferredDays(), request.preferredTime()))
 			.temperament(stripToNull(request.temperament()))
 			.favoritePlay(stripToNull(request.favoritePlay()))
 			.favoriteCharacter(stripToNull(request.favoriteCharacter()))
@@ -207,16 +211,21 @@ public class ConsultationService {
 			.orElseThrow(() -> new BusinessException(ErrorCode.CONSULTATION_NOT_FOUND));
 	}
 
-	private String toSchedule(InstitutionConsultationRequest request) {
-		if (request.preferredDays().stream().anyMatch(day -> !DAY_LABELS.containsKey(day))) {
+	private String toInstitutionSchedule(InstitutionConsultationRequest request) {
+		if (request.preferredDays().contains(DayOfWeek.SUNDAY)) {
 			throw new BusinessException(ErrorCode.INVALID_INPUT);
 		}
-		String days = request.preferredDays().stream()
+		return toSchedule(request.preferredDays(), request.preferredTime());
+	}
+
+	// 요일은 중복을 빼고 월요일부터 이어 붙이고 시간 글을 뒤에 둔다: "월·수 오전 10시"
+	private String toSchedule(List<DayOfWeek> preferredDays, String preferredTime) {
+		String days = preferredDays.stream()
 			.distinct()
 			.sorted()
 			.map(DAY_LABELS::get)
 			.collect(Collectors.joining("·"));
-		return days + " " + request.preferredTime().strip();
+		return days + " " + preferredTime.strip();
 	}
 
 	private String toAgeRange(InstitutionConsultationRequest request) {

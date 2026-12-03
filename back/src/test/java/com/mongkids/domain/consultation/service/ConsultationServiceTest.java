@@ -123,9 +123,13 @@ class ConsultationServiceTest {
 		assertThat(saved.getType()).isEqualTo(ConsultationType.PERSONAL);
 		assertThat(saved.getGuardianName()).isEqualTo("김몽키");
 		assertThat(saved.getPhone()).isEqualTo("01012345678");
-		assertThat(saved.getChildBirthDate()).isEqualTo(LocalDate.of(2022, 3, 1));
-		assertThat(saved.getChildAgeMonths()).isNull();
-		assertThat(saved.isAttendsDaycare()).isTrue();
+		assertThat(saved.getChildren()).singleElement().satisfies(child -> {
+			assertThat(child.getName()).isEqualTo("김하늘");
+			assertThat(child.getBirthDate()).isEqualTo(LocalDate.of(2022, 3, 1));
+			assertThat(child.getAgeMonths()).isNull();
+			assertThat(child.isAttendsDaycare()).isTrue();
+		});
+		assertThat(saved.getPreferredSchedule()).isEqualTo("화 오후 4시 이후");
 		assertThat(saved.getTemperament()).isNull();
 		assertThat(saved.getHealthNote()).isEqualTo("땅콩 알레르기");
 		assertThat(saved.getHealthAgreedAt()).isNotNull();
@@ -147,9 +151,45 @@ class ConsultationServiceTest {
 		ArgumentCaptor<Consultation> captor = ArgumentCaptor.forClass(Consultation.class);
 		then(consultationRepository).should().save(captor.capture());
 		PersonalConsultation saved = (PersonalConsultation)captor.getValue();
-		assertThat(saved.getChildAgeMonths()).isEqualTo(30);
+		assertThat(saved.getChildren().get(0).getAgeMonths()).isEqualTo(30);
 		assertThat(saved.getHealthNote()).isNull();
 		assertThat(saved.getHealthAgreedAt()).isNull();
+	}
+
+	@Test
+	@DisplayName("아이 여러 명은 입력 순서대로, 희망 일정은 요일 중복을 빼고 일요일까지 순서대로 합쳐 저장한다")
+	void createPersonalConsultation_children_ordersAndDedupes() {
+		// given
+		given(consultationRepository.save(any(Consultation.class))).willAnswer(invocation -> invocation.getArgument(0));
+		PersonalConsultationRequest request = personalRequest(
+			List.of(child(" 김하늘 ", LocalDate.of(2022, 3, 1), null, true), child("김바다", null, 18, false)),
+			List.of(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.SUNDAY), " 저녁 6시 이후 ", null, false);
+
+		// when
+		consultationService.createPersonalConsultation(request);
+
+		// then
+		ArgumentCaptor<Consultation> captor = ArgumentCaptor.forClass(Consultation.class);
+		then(consultationRepository).should().save(captor.capture());
+		PersonalConsultation saved = (PersonalConsultation)captor.getValue();
+		assertThat(saved.getChildren()).extracting("name", "sortOrder", "ageMonths", "attendsDaycare")
+			.containsExactly(tuple("김하늘", 0, null, true), tuple("김바다", 1, 18, false));
+		assertThat(saved.getChildren()).allSatisfy(child -> assertThat(child.getConsultation()).isSameAs(saved));
+		assertThat(saved.getPreferredSchedule()).isEqualTo("월·일 저녁 6시 이후");
+	}
+
+	@Test
+	@DisplayName("아이 중 한 명이라도 생년월일과 개월 수를 둘 다 보내거나 둘 다 빠뜨리면 신청할 수 없다")
+	void createPersonalConsultation_oneChildAgeInvalid_invalidInput() {
+		PersonalConsultationRequest request = personalRequest(
+			List.of(child("김하늘", LocalDate.of(2022, 3, 1), null, true), child("김바다", null, null, false)),
+			List.of(DayOfWeek.MONDAY), "오전", null, false);
+
+		assertThatThrownBy(() -> consultationService.createPersonalConsultation(request))
+			.isInstanceOf(BusinessException.class)
+			.extracting("errorCode")
+			.isEqualTo(ErrorCode.INVALID_INPUT);
+		then(consultationRepository).should(never()).save(any());
 	}
 
 	@Test
@@ -212,11 +252,21 @@ class ConsultationServiceTest {
 
 	private PersonalConsultationRequest personalRequest(LocalDate birthDate, Integer ageMonths, String healthNote,
 		boolean healthAgreed) {
+		return personalRequest(List.of(child("김하늘", birthDate, ageMonths, true)), List.of(DayOfWeek.TUESDAY),
+			"오후 4시 이후", healthNote, healthAgreed);
+	}
+
+	private PersonalConsultationRequest personalRequest(List<PersonalConsultationRequest.Child> children,
+		List<DayOfWeek> days, String time, String healthNote, boolean healthAgreed) {
 		return new PersonalConsultationRequest(
-			" 김몽키 ", "010-1234-5678", "김하늘", Gender.FEMALE, birthDate, ageMonths,
-			" 서울시 마포구 몽키로 12 ", true, "  ", "공놀이", null, healthNote, "운동을 좋아해요",
-			true, healthAgreed
+			" 김몽키 ", "010-1234-5678", children, " 서울시 마포구 몽키로 12 ", days, time,
+			"  ", "공놀이", null, healthNote, "운동을 좋아해요", true, healthAgreed
 		);
+	}
+
+	private PersonalConsultationRequest.Child child(String name, LocalDate birthDate, Integer ageMonths,
+		boolean attendsDaycare) {
+		return new PersonalConsultationRequest.Child(name, Gender.FEMALE, birthDate, ageMonths, attendsDaycare);
 	}
 
 	@Test
