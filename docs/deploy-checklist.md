@@ -152,7 +152,7 @@ aws ssm send-command --instance-ids i-01a62a936805035e1 --document-name AWS-RunS
 - [x] `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`
 - [x] `AWS_S3_BUCKET`, `AWS_REGION`, `STORAGE_PUBLIC_BASE_URL` (자격 증명은 인스턴스 역할)
 - [x] `ORIGIN_VERIFY` (CloudFront 오리진 커스텀 헤더와 같은 값)
-- [ ] `MAIL_FROM`, `MAIL_ADMIN_TO` (개인 상담 관리자 요약 메일, 아래 Q. 둘 중 하나라도 없으면 메일만 보내지 않고 기동은 된다)
+- [x] `MAIL_FROM`, `MAIL_ADMIN_TO` = `official@mongkiz.com` (2026-12-03, 개인 상담 관리자 요약 메일, 아래 Q. 둘 중 하나라도 없으면 메일만 보내지 않고 기동은 된다)
 - 운영 DB 스키마를 처음 만들 때만 `SPRING_JPA_HIBERNATE_DDL_AUTO=update`를 넣고 기동한 뒤 지웠다 (2026-10-22)
 
 ## F. 정적 파일 캐시
@@ -382,10 +382,10 @@ DDL 변경 없음. 사진 S3 삭제에 새 권한이 필요하다.
 개인 상담 신청이 커밋되면 관리자 메일로 요약(가린 보호자 이름·접수 시각·관리자 화면 주소)을 보낸다. 10분에 5통까지, 넘치면 메일 없이 사이트 안 신규 건수로만 확인한다. 발송 실패는 신청 저장에 영향이 없다(로그 `상담 접수 메일 발송 실패`).
 
 병합 전·후 상관없음 (설정이 없으면 메일만 건너뛴다)
-- [ ] 1. SES(서울 `ap-northeast-2`) 보내는 주소 인증 — 사용자. 도메인 `mongkiz.com`을 인증하면 Route 53에 DKIM CNAME 3개를 넣는다(J의 메일 레코드와 함께 관리). 주소 하나만 인증해도 된다
-- [ ] 2. 받는 관리자 주소 인증 — 사용자. 계정이 SES 샌드박스면 받는 주소도 인증해야 한다(관리자 1명에게만 보내므로 샌드박스 해제는 필요 없을 것으로 봄, 확인 필요)
-- [ ] 3. 인스턴스 역할 `mongkiz-back-ec2`에 `ses:SendEmail` 권한 추가 (리소스는 인증한 identity로 제한)
-- [ ] 4. Parameter Store `/mongkiz/prod/MAIL_FROM`(예: `noreply@mongkiz.com`), `/mongkiz/prod/MAIL_ADMIN_TO`(받는 관리자 주소, SecureString) 등록 후 `mongkiz-back` 재시작(`load-env.sh`가 다시 읽음)
+- [x] 1. (2026-12-03, 사용자) SES(서울 `ap-northeast-2`) 도메인 `mongkiz.com` 인증(Easy DKIM). Route 53 `Z08923271RXL4OJ3104JD`에 `<토큰>._domainkey.mongkiz.com` CNAME 3개, 상태 `SUCCESS`·`VerifiedForSendingStatus` true. 보내는 주소·받는 주소 모두 `official@mongkiz.com`(J절의 Daum 메일함)
+- [x] 2. (2026-12-03) 받는 주소가 인증한 도메인 안(`official@mongkiz.com`)이라 샌드박스여도 따로 인증하지 않는다. 받는 주소를 다른 도메인으로 바꾸면 그 주소를 인증하거나 샌드박스를 해제한다
+- [x] 3. (2026-12-03, 사용자) 인스턴스 역할 `mongkiz-back-ec2`에 인라인 정책 `mongkiz-ses-send`(`ses:SendEmail`, `arn:aws:ses:ap-northeast-2:*:identity/*`)
+- [x] 4. (2026-12-03, 사용자) Parameter Store `/mongkiz/prod/MAIL_FROM`·`/mongkiz/prod/MAIL_ADMIN_TO` = `official@mongkiz.com`(String) 등록. #133 배포 때 재시작으로 읽힌다. Windows Git Bash에서는 `/`로 시작하는 이름이 경로로 바뀌므로 `MSYS_NO_PATHCONV=1`을 앞에 붙인다
 
 배포 후
 - [ ] 5. 개인 상담 1건 신청 → 관리자 메일 도착, 본문에 전화번호·주소·아이·건강 정보가 없는지, 링크로 `/admin?tab=consultations`가 열리는지, 스팸함이 아닌지
