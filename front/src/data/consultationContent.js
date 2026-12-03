@@ -103,6 +103,17 @@ export const personalConsultationFields = {
     lastPlaceholder: '5678',
     hint: '번호 인증은 하지 않아요. 정확히 적어 주세요.',
   },
+  // 아이는 탭으로 1~3명 받는다
+  children: {
+    label: '아이 정보',
+    hint: '아이가 여러 명이면 "아이 추가"를 눌러 최대 3명까지 적어 주세요.',
+    tabLabel: (index) => `아이 ${index + 1}`,
+    tabsLabel: '아이 선택',
+    add: '+ 아이 추가',
+    remove: (index) => `아이 ${index + 1} 정보 삭제`,
+    removeText: '삭제',
+    incomplete: '입력이 덜 된 항목이 있어요',
+  },
   childName: { label: '아이 이름', placeholder: '예) 김하늘' },
   childGender: { label: '아이 성별' },
   childAge: {
@@ -119,7 +130,25 @@ export const personalConsultationFields = {
     hint: '강사가 방문할 주소예요. 동·호수까지 적어 주세요.',
   },
   attendsDaycare: { label: '어린이집 · 유치원 이용 여부' },
+  // 기관 상담(consultationFields.schedule)과 같은 형태: 요일을 고르고 시간을 직접 적는다
+  schedule: {
+    label: '희망 수업 일정',
+    timeLabel: '희망 시간',
+    timePlaceholder: '희망 시간  예) 오후 4시 이후',
+  },
 }
+
+// 1:1 방문은 주말도 받는다 (기관 상담 preferredDays는 월~토)
+export const personalPreferredDays = [
+  { value: 'MONDAY', label: '월' },
+  { value: 'TUESDAY', label: '화' },
+  { value: 'WEDNESDAY', label: '수' },
+  { value: 'THURSDAY', label: '목' },
+  { value: 'FRIDAY', label: '금' },
+  { value: 'SATURDAY', label: '토' },
+  { value: 'SUNDAY', label: '일' },
+]
+
 
 // 2단계 아이 이야기 (모두 선택 항목)
 export const personalStoryFields = [
@@ -152,7 +181,7 @@ export const personalPrivacyNotice = {
   items: [
     {
       term: '수집 항목',
-      description: '보호자 이름, 휴대전화 번호, 아이 이름·성별·생년월일(또는 개월 수), 수업받을 주소, 어린이집 이용 여부, 아이 성향, 좋아하는 놀이·캐릭터, 신청 이유',
+      description: '보호자 이름, 휴대전화 번호, 아이별 이름·성별·생년월일(또는 개월 수)·어린이집 이용 여부, 수업받을 주소, 희망 수업 일정(요일·시간), 아이 성향, 좋아하는 놀이·캐릭터, 신청 이유',
     },
     { term: '목적', description: '상담 연락 및 수업 안내' },
     { term: '보관 기간', description: '상담 완료 후 3년' },
@@ -175,7 +204,9 @@ export const healthNotice = {
 // 백엔드 검증(PersonalConsultationRequest)과 같은 제한
 export const personalConsultationRules = {
   nameMax: 50,
+  childrenMax: 3,
   phonePartLength: 4,
+  preferredTimeMax: 100,
   ageMonthsMin: 0,
   ageMonthsMax: 120,
   addressMax: 255,
@@ -184,8 +215,10 @@ export const personalConsultationRules = {
 
 export const personalFieldErrorMessages = {
   phone: '휴대전화 번호 8자리를 확인해 주세요.',
-  childAgeMonths: '개월 수는 0~120으로 입력해 주세요.',
-  childBirthDate: '생년월일을 확인해 주세요.',
+  ageMonths: '개월 수는 0~120으로 입력해 주세요.',
+  birthDate: '생년월일을 확인해 주세요.',
+  preferredDays: '희망 수업 요일을 골라 주세요.',
+  preferredTime: '희망 시간을 적어 주세요.',
   default: '입력값을 확인해 주세요.',
 }
 
