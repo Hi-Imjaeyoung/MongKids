@@ -5,9 +5,12 @@ import { aboutCurriculumEdit } from '../../data/aboutContent'
 import ChevronIcon from '../common/ChevronIcon'
 import './AboutCurriculum.css'
 
+const monthText = (month) => month.replace(/^\s*\[\s*|\s*\]\s*$/g, '')
+
 // "연령별 맞춤 커리큘럼"의 월별 커리큘럼 예시 패널 (SCR-002, FR-034).
 // savedMonths: undefined면 불러오는 중, null·빈 배열이면 기본 문구(curriculum.rows), 3줄이면 관리자가 저장한 값.
 // 한 줄에 월 / 활동 주제(볼드) / 목표를 나란히 둔다.
+// 월은 동그라미 뱃지 안에 둔다(2026-12-03). 값 앞뒤의 대괄호("[2월]")는 표시할 때만 뺀다
 // canEdit(관리자)이면 그 자리에서 3줄의 월·활동 주제·목표를 고칠 수 있다. 저장·되돌리면 onSavedMonthsChange를 부른다
 function AboutCurriculum({ curriculum, savedMonths, canEdit, onSavedMonthsChange }) {
   const [draft, setDraft] = useState(null)
@@ -129,7 +132,7 @@ function AboutCurriculum({ curriculum, savedMonths, canEdit, onSavedMonthsChange
         <ul className={`about-principle__months ${loading ? 'about-curriculum__months--loading' : ''}`} aria-busy={loading}>
           {rows.map((row, index) => (
             <li key={index} className="about-principle__month">
-              <strong>{row.month}</strong>
+              <strong className="about-curriculum__month">{monthText(row.month)}</strong>
               {/* 목표 컬럼 추가 전에 저장된 줄은 목표가 비어 있어 활동 주제만 보인다 */}
               <div className="about-curriculum__body">
                 <span className="about-curriculum__topic">{row.topic}</span>
