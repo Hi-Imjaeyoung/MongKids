@@ -344,7 +344,7 @@ DDL 변경 없음. 사진 S3 삭제에 새 권한이 필요하다.
 
 병합 전 (백엔드가 `validate`로 기동한다. 새 jar는 `class_series`·`travel_time`·`class_session.series_id`가 있어야 기동한다)
 - [ ] 1. 운영 RDS에 [`back/docs/sql/2026-11-class-series-ddl.sql`](../back/docs/sql/2026-11-class-series-ddl.sql) 실행 — 사용자. 새 테이블 두 개와 NULL 허용 컬럼만 추가하므로 지금 운영 중인 jar에도 영향이 없다
-- [ ] 2. 카카오 개발자 콘솔에서 카카오모빌리티 길찾기 API 사용 설정, REST API 키를 Parameter Store `/mongkiz/prod/KAKAO_MOBILITY_REST_KEY`(SecureString)에 등록 — 사용자. 로컬은 `back/.env`의 `KAKAO_MOBILITY_REST_KEY`. 없으면 기동은 되고 추천만 502 `E022`. 이때 가격 페이지(developers.kakaomobility.com/price/)에서 무료 쿼터·무료 조건을 확인하고, 콘솔 설정 외에 별도 사용 권한 신청이 필요한지 본다(ADR-010 후속 작업)
+- [x] 2. (2026-12-03 Parameter Store 등록, 사용자. 지금은 `String` → SecureString으로 다시 만들기 남음) 카카오 개발자 콘솔에서 카카오모빌리티 길찾기 API 사용 설정, REST API 키를 Parameter Store `/mongkiz/prod/KAKAO_MOBILITY_REST_KEY`(SecureString)에 등록 — 사용자. 로컬은 `back/.env`의 `KAKAO_MOBILITY_REST_KEY`. 없으면 기동은 되고 추천만 502 `E022`. 이때 가격 페이지(developers.kakaomobility.com/price/)에서 무료 쿼터·무료 조건을 확인하고, 콘솔 설정 외에 별도 사용 권한 신청이 필요한지 본다(ADR-010 후속 작업)
 
 배포 후
 - [ ] 3. 관리자 "수업 할당" → "미정 수업 배정" → 직원 미정으로 반복 등록한 묶음이 보이는지 (정기 수업 기능 전에 등록한 수업은 안 나옴)
