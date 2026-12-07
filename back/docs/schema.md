@@ -59,7 +59,7 @@ erDiagram
 | consultation | `consultation`, `institution_consultation`, `personal_consultation`, `personal_consultation_child`, `quote_consultation` | FR-001~004, FR-023, FR-031 |
 | post | `post`, `post_image`, `post_comment`, `post_like` (수업 현장), `lab_post`, `lab_post_image`, `lab_post_like` (몽키즈 연구소) | FR-008~012 |
 | review | `review`, `review_image`, `review_code` | FR-012~017, FR-021, FR-029 |
-| attendance | `institution`, `class_series` (정기 수업), `class_session`, `travel_time` (기관 사이 이동 시간), `day_start`, `day_end`, `day_end_image`, `day_end_note`, `day_check_attempt` (근태 관리, 하루 단위), `class_start`, `class_start_attempt`, `class_end`, `class_end_image` (수업 단위, 보관만) | EMP-FR-001~004, 010~015, 020~024 |
+| attendance | `institution`, `class_series` (정기 수업), `class_session`, `travel_time` (기관 사이 이동 시간), `day_start`, `day_end`, `day_end_image`, `day_end_note`, `day_check_attempt` (근태 관리, 하루 단위), `class_start`, `class_start_attempt`, `class_end`, `class_end_image` (수업 단위, 보관만) | EMP-FR-001~004, 010~015, 020~025 |
 
 ## 3. 테이블 정의
 
@@ -283,7 +283,7 @@ erDiagram
 - 아직 후기와 연결하지 않는다. 어느 후기가 어느 코드로 쓰였는지 남길지는 FR-030에서 정한다.
 - 운영 DDL: `back/docs/sql/2026-11-review-code-ddl.sql`.
 
-### institution — 기관 (EMP-FR-012)
+### institution — 기관 (EMP-FR-012, EMP-FR-025)
 
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
@@ -292,6 +292,7 @@ erDiagram
 | address | VARCHAR(255) | NOT NULL | |
 | latitude | DOUBLE | NOT NULL | 수업 시작 판정 기준 좌표 |
 | longitude | DOUBLE | NOT NULL | |
+| region | VARCHAR(20) | NOT NULL, DEFAULT 'OTHER' | 지역(EMP-FR-025): `YONGIN`·`SUWON`·`SEONGNAM`·`HWASEONG`(동탄 포함)·`OSAN`·`PYEONGTAEK`·`GWANGJU`(경기 광주시)·`OTHER`. 화면이 주소로 추천하고 관리자가 확인. 운영 DDL `back/docs/sql/2026-12-institution-region-ddl.sql`(기존 기관은 주소로 채움) |
 
 - 관리자 화면(EMP-SCR-006)에서 등록·수정한다. 좌표를 바꿔도 `class_start.distance_meters`는 다시 계산하지 않는다.
 - 삭제하면 한 트랜잭션에서 함께 지운다(EMP-FR-012, #109): 이 기관의 `class_session`과 수업 단위 기록(`class_start`·`class_start_attempt`·`class_end`·`class_end_image`), 이 기관을 대조한 `day_start`·`day_end`가 있는 직원·날짜의 하루 기록 전체(`day_start`·`day_end`·`day_end_image`·`day_end_note`·`day_check_attempt`), 남는 하루의 이 기관 `day_end_note`·`day_check_attempt`. 사진 S3 객체는 커밋 뒤 지우고, 다른 행이 아직 쓰는 키는 남긴다.

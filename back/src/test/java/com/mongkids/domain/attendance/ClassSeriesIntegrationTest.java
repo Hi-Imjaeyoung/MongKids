@@ -33,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mongkids.domain.attendance.entity.ClassSeries;
 import com.mongkids.domain.attendance.entity.ClassSession;
 import com.mongkids.domain.attendance.entity.Institution;
+import com.mongkids.domain.attendance.entity.InstitutionRegion;
 import com.mongkids.domain.member.dto.LoginMemberResponse;
 import com.mongkids.domain.member.dto.SocialLoginRequest;
 import com.mongkids.domain.member.entity.Member;
@@ -160,6 +161,7 @@ class ClassSeriesIntegrationTest {
 			.andExpect(jsonPath("$.data.length()").value(1))
 			.andExpect(jsonPath("$.data[0].seriesId").value(seriesId))
 			.andExpect(jsonPath("$.data[0].institutionName").value("해님어린이집"))
+			.andExpect(jsonPath("$.data[0].institutionRegion").value("YONGIN"))
 			.andExpect(jsonPath("$.data[0].daysOfWeek[0]").value("MONDAY"))
 			.andExpect(jsonPath("$.data[0].unassignedCount").value(3))
 			.andExpect(jsonPath("$.data[0].nextDate").value("2026-11-02"))
@@ -320,7 +322,7 @@ class ClassSeriesIntegrationTest {
 		return mockMvc.perform(put("/api/v1/admin/institutions/{id}", target.getId()).cookie(admin)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(objectMapper.writeValueAsString(Map.of(
-				"name", name, "address", "서울시 어딘가", "latitude", latitude, "longitude", LNG))));
+				"name", name, "address", "서울시 어딘가", "latitude", latitude, "longitude", LNG, "region", "OTHER"))));
 	}
 
 	private ClassSeries singleSeries() {
@@ -329,7 +331,7 @@ class ClassSeriesIntegrationTest {
 
 	private Institution institution(String name, double latitude) {
 		Institution institution = Institution.builder().name(name).address("서울시 어딘가").latitude(latitude)
-			.longitude(LNG).build();
+			.longitude(LNG).region(InstitutionRegion.YONGIN).build();
 		entityManager.persist(institution);
 		return institution;
 	}

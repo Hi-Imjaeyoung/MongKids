@@ -92,6 +92,7 @@ public class InstitutionService {
 			.address(request.address().strip())
 			.latitude(request.latitude())
 			.longitude(request.longitude())
+			.region(request.region())
 			.build();
 		institutionRepository.save(institution);
 		return InstitutionResponse.of(institution, 0, List.of());
@@ -104,7 +105,7 @@ public class InstitutionService {
 		boolean moved = institution.getLatitude() != request.latitude()
 			|| institution.getLongitude() != request.longitude();
 		institution.update(request.name().strip(), request.address().strip(), request.latitude(),
-			request.longitude());
+			request.longitude(), request.region());
 		// 좌표가 바뀌면 저장된 이동 시간을 지우고 다음 추천 때 다시 조회한다 (EMP-FR-023).
 		// 일괄 삭제가 영속성 컨텍스트를 비우므로 기관 수정을 먼저 반영한 뒤 지운다
 		if (moved) {
