@@ -17,6 +17,10 @@ public interface ClassEndRepository extends JpaRepository<ClassEnd, Long> {
 
 	boolean existsByClassSessionId(Long classSessionId);
 
+	// 기록이 있는 수업 (EMP-FR-026 묶음 수정에서 제외)
+	@Query("select e.classSession.id from ClassEnd e where e.classSession.id in :ids")
+	List<Long> findClassSessionIdsIn(@Param("ids") Collection<Long> ids);
+
 	List<ClassEnd> findByClassSessionIdIn(Collection<Long> classSessionIds);
 
 	// 기관 삭제 (EMP-FR-012). 사진은 ClassEndImageRepository에서 먼저 지운다

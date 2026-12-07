@@ -60,6 +60,17 @@ public interface ClassSessionRepository extends JpaRepository<ClassSession, Long
 	List<ClassSession> findUnassignedUpcomingBySeries(@Param("seriesId") Long seriesId,
 		@Param("today") LocalDate today, @Param("now") LocalTime now);
 
+	// 정기 수업의 오늘 이후 회차 (EMP-FR-026 묶음 수정). 오늘은 시작 시각이 지나지 않은 수업만
+	@EntityGraph(attributePaths = {"institution", "staff"})
+	@Query("""
+		select s from ClassSession s
+		where s.series.id = :seriesId
+		  and (s.classDate > :today or (s.classDate = :today and s.startTime > :now))
+		order by s.classDate, s.startTime, s.id
+		""")
+	List<ClassSession> findUpcomingBySeries(@Param("seriesId") Long seriesId, @Param("today") LocalDate today,
+		@Param("now") LocalTime now);
+
 	// 오늘 이후 미정 회차가 남은 정기 수업 (EMP-SCR-007)
 	@Query("""
 		select s.series.id as seriesId, count(s) as unassignedCount, min(s.classDate) as nextDate,

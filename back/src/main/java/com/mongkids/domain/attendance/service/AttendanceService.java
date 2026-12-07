@@ -24,6 +24,7 @@ import com.mongkids.domain.attendance.dto.ClassStartReasonRequest;
 import com.mongkids.domain.attendance.dto.ClassStartResponse;
 import com.mongkids.domain.attendance.dto.ClassStatus;
 import com.mongkids.domain.attendance.entity.ClassEnd;
+import com.mongkids.domain.attendance.entity.ClassSeries;
 import com.mongkids.domain.attendance.entity.ClassSession;
 import com.mongkids.domain.attendance.entity.ClassStart;
 import com.mongkids.domain.attendance.entity.ClassStartStatus;
@@ -199,9 +200,12 @@ public class AttendanceService {
 		List<ClassSessionResponse> responses = toClassResponses(sessions);
 		return IntStream.range(0, sessions.size())
 			.mapToObj(i -> {
-				Member staff = sessions.get(i).getStaff();
+				ClassSession session = sessions.get(i);
+				Member staff = session.getStaff();
+				ClassSeries series = session.getSeries();
 				return new AdminClassSessionResponse(staff == null ? null : staff.getId(),
-					staff == null ? null : staff.getName(), sessions.get(i).getInstitution().getId(), responses.get(i));
+					staff == null ? null : staff.getName(), session.getInstitution().getId(),
+					series == null ? null : series.getId(), responses.get(i));
 			})
 			.toList();
 	}

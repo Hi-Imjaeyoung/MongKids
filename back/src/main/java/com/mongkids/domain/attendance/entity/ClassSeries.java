@@ -30,7 +30,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * 정기 수업(수업 묶음): 반복 등록 한 건 (EMP-FR-024). 반복 등록으로 만든 수업 회차가 이 묶음을 가리킨다.
- * 담당 직원은 묶음 단위 배정(EMP-FR-022) 때 바뀐다. 한 회만 바꾸는 수정은 회차에만 반영하고 묶음은 그대로 둔다.
+ * 담당 직원은 묶음 단위 배정(EMP-FR-022)·묶음 수정(EMP-FR-026) 때, 종료일은 묶음 수정 때 바뀐다. 한 회만 바꾸는 수정은 회차에만 반영하고 묶음은 그대로 둔다.
  * 이 테이블이 생기기 전에 등록된 수업은 묶음이 없다.
  */
 @Entity
@@ -100,5 +100,12 @@ public class ClassSeries extends BaseTimeEntity {
 
 	public void assignStaff(Member staff) {
 		this.staff = staff;
+	}
+
+	/**
+	 * 묶음 수정으로 종료일을 늘리거나 줄인다 (EMP-FR-026).
+	 */
+	public void changeLastDate(LocalDate lastDate) {
+		this.lastDate = lastDate;
 	}
 }

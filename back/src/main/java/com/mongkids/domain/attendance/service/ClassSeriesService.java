@@ -15,16 +15,21 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mongkids.domain.attendance.dto.AdminClassSessionResponse;
+import com.mongkids.domain.attendance.dto.ClassSeriesResponse;
 import com.mongkids.domain.attendance.dto.ClassSessionAssignRequest;
+import com.mongkids.domain.attendance.dto.SeriesEditRequest;
+import com.mongkids.domain.attendance.dto.SeriesEditResponse;
 import com.mongkids.domain.attendance.dto.SeriesStaffAssignRequest;
 import com.mongkids.domain.attendance.dto.SeriesStaffSuggestionResponse;
 import com.mongkids.domain.attendance.dto.SeriesStaffSuggestionResponse.Candidate;
@@ -37,9 +42,12 @@ import com.mongkids.domain.attendance.dto.UnassignedSeriesResponse;
 import com.mongkids.domain.attendance.entity.ClassSeries;
 import com.mongkids.domain.attendance.entity.ClassSession;
 import com.mongkids.domain.attendance.entity.Institution;
+import com.mongkids.domain.attendance.repository.ClassEndRepository;
 import com.mongkids.domain.attendance.repository.ClassSeriesRepository;
 import com.mongkids.domain.attendance.repository.ClassSessionRepository;
 import com.mongkids.domain.attendance.repository.ClassSessionRepository.SeriesUnassignedCount;
+import com.mongkids.domain.attendance.repository.ClassStartAttemptRepository;
+import com.mongkids.domain.attendance.repository.ClassStartRepository;
 import com.mongkids.domain.attendance.repository.DayStartRepository;
 import com.mongkids.domain.attendance.service.TravelTimeService.Route;
 import com.mongkids.domain.member.entity.Member;
@@ -50,7 +58,7 @@ import com.mongkids.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 정기 수업(묶음) 단위 담당 직원 추천·배정 (EMP-FR-022, EMP-SCR-007).
+ * 정기 수업(묶음) 단위 담당 직원 추천·배정 (EMP-FR-022, EMP-SCR-007)과 묶음 수정 (EMP-FR-026).
  * 대상은 묶음의 오늘 이후 미정 회차다. 지난 미정 회차는 기존처럼 한 회씩 배정한다(EMP-FR-021).
  * 직원의 출발지·귀가지는 보지 않는다. 그날 첫·마지막 수업이면 그쪽 이동은 계산하지 않는다.
  */
@@ -66,6 +74,9 @@ public class ClassSeriesService {
 	private final ClassSeriesRepository classSeriesRepository;
 	private final ClassSessionRepository classSessionRepository;
 	private final DayStartRepository dayStartRepository;
+	private final ClassStartRepository classStartRepository;
+	private final ClassEndRepository classEndRepository;
+	private final ClassStartAttemptRepository classStartAttemptRepository;
 	private final ClassSessionService classSessionService;
 	private final TravelTimeService travelTimeService;
 	private final MemberService memberService;
@@ -183,6 +194,181 @@ public class ClassSeriesService {
 			new ClassSessionAssignRequest(ids, request.staffId()));
 		series.assignStaff(memberService.getActiveMember(request.staffId()));
 		return assigned;
+	}
+
+	/**
+	 * 정기 수업 한 건 (묶음 수정 화면 초기값, EMP-FR-026).
+	 */
+	public ClassSeriesResponse getSeriesDetail(Long adminId, Long seriesId) {
+		memberService.validateAdmin(adminId);
+		ClassSeries series = getSeries(seriesId);
+		return ClassSeriesResponse.of(series, maxLastDate(series));
+	}
+
+	/**
+	 * 묶음 수정으로 바뀔 회차 수 (EMP-FR-026). 수정과 같은 검사를 거쳐, 겹침 등으로 수정할 수 없으면 같은 오류를 낸다.
+	 */
+	public SeriesEditResponse previewEdit(Long adminId, Long seriesId, SeriesEditRequest request) {
+		memberService.validateAdmin(adminId);
+		return planEdit(getSeries(seriesId), request, LocalDateTime.now(clock)).toResponse();
+	}
+
+	/**
+	 * 정기 수업을 묶음 단위로 고친다 (EMP-FR-026): 종료일 늘리기(늘어난 기간 회차 생성)·줄이기(그 뒤 회차 삭제)와
+	 * 담당 직원 변경(미정 포함, 한 회만 따로 고친 회차도 함께). 대상은 오늘 이후이면서 수업 시작·종료 기록(시작 시도 포함)이
+	 * 없는 회차뿐이고, 하루 시작 기록(EMP-FR-020)이 있는 직원·날짜의 회차는 그대로 둔다.
+	 * 새 직원과 시간이 겹치면 하나도 바꾸지 않는다(EMP-FR-004). 요일·시간은 바꾸지 않는다.
+	 */
+	@Transactional
+	public SeriesEditResponse edit(Long adminId, Long seriesId, SeriesEditRequest request) {
+		memberService.validateAdmin(adminId);
+		ClassSeries series = getSeries(seriesId);
+		EditPlan plan = planEdit(series, request, LocalDateTime.now(clock));
+		classSessionRepository.deleteAll(plan.deletes());
+		plan.staffChanges().forEach(session -> session.assignStaff(plan.staff()));
+		classSessionRepository.saveAll(plan.creates());
+		series.changeLastDate(request.lastDate());
+		series.assignStaff(plan.staff());
+		return plan.toResponse();
+	}
+
+	/**
+	 * 묶음 수정 계산. 회차를 엔티티로 읽어 회차·직원·날짜마다 제외 여부를 정하고, 바꿀 회차·지울 회차·새 회차를 나눈다.
+	 */
+	private EditPlan planEdit(ClassSeries series, SeriesEditRequest request, LocalDateTime now) {
+		LocalDate today = now.toLocalDate();
+		LocalDate lastDate = request.lastDate();
+		// 지난 날짜로 줄이면 지난 회차가 종료일 뒤에 남으므로 어제까지만 줄일 수 있다
+		if (lastDate.isBefore(series.getFirstDate()) || lastDate.isBefore(today.minusDays(1))
+			|| maxLastDate(series).isBefore(lastDate)) {
+			throw new BusinessException(ErrorCode.INVALID_SERIES_LAST_DATE);
+		}
+		Member staff = request.staffId() == null ? null : classSessionService.getAssignableStaff(request.staffId());
+		Long staffId = staff == null ? null : staff.getId();
+		boolean staffChanged = !Objects.equals(staffId, staffIdOf(series.getStaff()));
+
+		List<ClassSession> upcoming = classSessionRepository.findUpcomingBySeries(series.getId(), today,
+			now.toLocalTime());
+		Set<Long> recorded = findRecordedIds(upcoming);
+
+		// 늘어난 기간: 지금 종료일 다음 날(오늘보다 앞이면 오늘)부터, 이미 회차가 있는 날은 빼고
+		Set<LocalDate> existingDates = upcoming.stream().map(ClassSession::getClassDate).collect(Collectors.toSet());
+		LocalDate from = series.getLastDate().plusDays(1).isBefore(today) ? today : series.getLastDate().plusDays(1);
+		Set<DayOfWeek> days = series.getDays();
+		List<LocalDate> newDates = from.isAfter(lastDate) ? List.of() : from.datesUntil(lastDate.plusDays(1))
+			.filter(date -> days.contains(date.getDayOfWeek()))
+			.filter(date -> !date.equals(today) || series.getStartTime().isAfter(now.toLocalTime()))
+			.filter(date -> !existingDates.contains(date))
+			.toList();
+
+		Set<DayKey> locked = findLockedDays(upcoming, newDates, staffId);
+		List<ClassSession> deletes = new ArrayList<>();
+		List<ClassSession> staffChanges = new ArrayList<>();
+		long skipped = 0;
+		for (ClassSession session : upcoming) {
+			boolean beyond = session.getClassDate().isAfter(lastDate);
+			boolean needsStaff = staffChanged && !Objects.equals(staffIdOf(session.getStaff()), staffId);
+			if (!beyond && !needsStaff) {
+				continue;
+			}
+			LocalDate date = session.getClassDate();
+			if (recorded.contains(session.getId())
+				|| locked.contains(new DayKey(staffIdOf(session.getStaff()), date))
+				|| (!beyond && locked.contains(new DayKey(staffId, date)))) {
+				skipped++;
+				continue;
+			}
+			(beyond ? deletes : staffChanges).add(session);
+		}
+		List<ClassSession> creates = new ArrayList<>();
+		for (LocalDate date : newDates) {
+			if (locked.contains(new DayKey(staffId, date))) {
+				skipped++;
+				continue;
+			}
+			creates.add(ClassSession.builder()
+				.series(series)
+				.institution(series.getInstitution())
+				.staff(staff)
+				.classDate(date)
+				.startTime(series.getStartTime())
+				.endTime(series.getEndTime())
+				.target(series.getTarget())
+				.classType(series.getClassType())
+				.build());
+		}
+		if (staff != null) {
+			validateNoOverlap(staff, Stream.concat(staffChanges.stream(), creates.stream()).toList(), deletes);
+		}
+		return new EditPlan(lastDate, staff, staffChanged, creates, deletes, staffChanges, skipped);
+	}
+
+	private Set<Long> findRecordedIds(List<ClassSession> sessions) {
+		if (sessions.isEmpty()) {
+			return Set.of();
+		}
+		List<Long> ids = sessions.stream().map(ClassSession::getId).toList();
+		Set<Long> recorded = new HashSet<>(classStartRepository.findClassSessionIdsIn(ids));
+		recorded.addAll(classEndRepository.findClassSessionIdsIn(ids));
+		recorded.addAll(classStartAttemptRepository.findClassSessionIdsIn(ids));
+		return recorded;
+	}
+
+	// 하루 시작 기록이 있는 직원·날짜 (EMP-FR-020). 회차의 지금 직원과 새 직원을 함께 본다
+	private Set<DayKey> findLockedDays(List<ClassSession> upcoming, List<LocalDate> newDates, Long staffId) {
+		Set<Long> staffIds = upcoming.stream()
+			.map(session -> staffIdOf(session.getStaff()))
+			.filter(Objects::nonNull)
+			.collect(Collectors.toCollection(HashSet::new));
+		if (staffId != null) {
+			staffIds.add(staffId);
+		}
+		List<LocalDate> dates = Stream.concat(upcoming.stream().map(ClassSession::getClassDate), newDates.stream())
+			.toList();
+		if (staffIds.isEmpty() || dates.isEmpty()) {
+			return Set.of();
+		}
+		LocalDate first = dates.stream().min(Comparator.naturalOrder()).orElseThrow();
+		LocalDate last = dates.stream().max(Comparator.naturalOrder()).orElseThrow();
+		return dayStartRepository.findByStaffIdInAndWorkDateBetween(staffIds, first, last).stream()
+			.map(dayStart -> new DayKey(dayStart.getStaff().getId(), dayStart.getWorkDate()))
+			.collect(Collectors.toSet());
+	}
+
+	/**
+	 * 새 직원에게 갈 회차가 그 직원의 다른 수업이나 서로와 시간이 겹치면 거절한다 (EMP-FR-004).
+	 * 이번에 지울 회차와 직원이 바뀌는 회차 자신은 비교하지 않는다.
+	 */
+	private void validateNoOverlap(Member staff, List<ClassSession> assigned, List<ClassSession> deletes) {
+		if (assigned.isEmpty()) {
+			return;
+		}
+		Set<Long> excluded = Stream.concat(assigned.stream(), deletes.stream())
+			.map(ClassSession::getId)
+			.filter(Objects::nonNull)
+			.collect(Collectors.toSet());
+		LocalDate first = assigned.stream().map(ClassSession::getClassDate).min(Comparator.naturalOrder()).orElseThrow();
+		LocalDate last = assigned.stream().map(ClassSession::getClassDate).max(Comparator.naturalOrder()).orElseThrow();
+		List<ClassSession> existing = classSessionRepository
+			.findByStaffIdAndClassDateBetweenOrderByClassDateAscStartTimeAscIdAsc(staff.getId(), first, last).stream()
+			.filter(session -> !excluded.contains(session.getId()))
+			.toList();
+		for (int i = 0; i < assigned.size(); i++) {
+			ClassSession session = assigned.get(i);
+			boolean overlapped = Stream.concat(existing.stream(), assigned.subList(i + 1, assigned.size()).stream())
+				.anyMatch(other -> other.overlaps(session.getClassDate(), session.getStartTime(), session.getEndTime()));
+			if (overlapped) {
+				throw new BusinessException(ErrorCode.CLASS_SESSION_OVERLAP);
+			}
+		}
+	}
+
+	private static LocalDate maxLastDate(ClassSeries series) {
+		return series.getFirstDate().plusMonths(ClassSessionService.MAX_REPEAT_MONTHS);
+	}
+
+	private static Long staffIdOf(Member staff) {
+		return staff == null ? null : staff.getId();
 	}
 
 	private ClassSeries getSeries(Long seriesId) {
@@ -320,6 +506,18 @@ public class ClassSeriesService {
 				routes.add(new Route(prev.getInstitution(), next.getInstitution()));
 			}
 			return routes;
+		}
+	}
+
+	private record DayKey(Long staffId, LocalDate date) {
+	}
+
+	private record EditPlan(LocalDate lastDate, Member staff, boolean staffChanged, List<ClassSession> creates,
+		List<ClassSession> deletes, List<ClassSession> staffChanges, long skipped) {
+
+		SeriesEditResponse toResponse() {
+			return new SeriesEditResponse(lastDate, staffIdOf(staff), staff == null ? null : staff.getName(),
+				staffChanged, creates.size(), deletes.size(), staffChanges.size(), skipped);
 		}
 	}
 

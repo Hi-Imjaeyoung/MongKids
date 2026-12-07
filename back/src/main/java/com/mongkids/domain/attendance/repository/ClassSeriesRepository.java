@@ -14,7 +14,7 @@ import com.mongkids.domain.attendance.entity.ClassSeries;
 
 public interface ClassSeriesRepository extends JpaRepository<ClassSeries, Long> {
 
-	@EntityGraph(attributePaths = "institution")
+	@EntityGraph(attributePaths = {"institution", "staff"})
 	Optional<ClassSeries> findWithInstitutionById(Long id);
 
 	@EntityGraph(attributePaths = "institution")

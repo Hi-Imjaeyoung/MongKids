@@ -94,7 +94,7 @@ public class ClassSession extends BaseTimeEntity {
 	}
 
 	/**
-	 * 미정 수업에 직원을 배정한다 (EMP-FR-021 일괄 배정).
+	 * 미정 수업에 직원을 배정한다 (EMP-FR-021 일괄 배정). 묶음 수정(EMP-FR-026)은 다른 직원·미정으로도 바꾼다.
 	 */
 	public void assignStaff(Member staff) {
 		this.staff = staff;
