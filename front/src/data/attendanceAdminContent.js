@@ -163,15 +163,15 @@ export const seriesAdmin = {
   viewsLabel: '수업 할당 보기',
   views: { sessions: '전체 수업', series: '미정 수업 배정' },
   description:
-    '담당 직원이 정해지지 않은 정기 수업 묶음이에요. 묶음을 고르면 오늘 이후 수업을 맡을 수 있는 직원을 순서대로 추천해요.',
+    '담당 직원이 정해지지 않은 정기 수업이에요. 정기 수업을 고르면 오늘 이후 수업을 맡을 수 있는 직원을 순서대로 추천해요.',
   listLabel: '직원 미정 정기 수업 목록',
-  columns: { series: '수업 묶음', schedule: '요일 · 시간', period: '기간', count: '오늘 이후 미정' },
+  columns: { series: '정기 수업', schedule: '요일 · 시간', period: '기간', count: '오늘 이후 미정' },
   count: (count) => `${count}회`,
   pick: (label) => `${label} 추천 보기`,
   empty: '오늘 이후 직원 미정 수업이 남은 정기 수업이 없어요.',
   singleHint:
     '한 회만 다른 직원에게 맡기거나 지난 미정 수업을 배정하려면 "전체 수업"이나 근무 캘린더에서 그 수업을 고쳐요. 정기 수업 기능이 생기기 전에 등록한 수업은 여기에 나오지 않아요.',
-  choose: '목록에서 수업 묶음을 고르면 추천 직원을 보여 줘요.',
+  choose: '목록에서 정기 수업을 고르면 추천 직원을 보여 줘요.',
   loading: '추천 직원을 계산하고 있어요. 처음 쓰는 기관 사이 이동 시간은 길찾기로 불러와서 조금 걸릴 수 있어요.',
   panelLabel: (title) => `${title} 담당 직원 추천`,
   facts: { schedule: '요일·시간', period: '기간', target: '배정 대상' },
@@ -207,9 +207,9 @@ export const seriesAdmin = {
   travelNote: '이동 시간은 기관 사이 자동차 길찾기(추천 경로) 기준이에요. 직원 집에서 오가는 시간은 계산하지 않아요.',
   // 정기 수업 묶음 수정 (EMP-FR-026)
   edit: {
-    open: '묶음 수정',
+    open: '정기 수업 수정',
     openTitle: '이 수업이 속한 정기 수업 전체의 기간·담당 직원을 고쳐요',
-    title: '정기 수업 묶음 수정',
+    title: '정기 수업 수정',
     loading: '정기 수업을 불러오고 있어요.',
     facts: { schedule: '요일·시간', period: '지금 기간', staff: '담당 직원' },
     lastDate: '마지막 날',
@@ -221,7 +221,7 @@ export const seriesAdmin = {
     previewing: '확인하는 중…',
     next: '바뀔 수업 확인',
     cancel: '취소',
-    confirmTitle: (title) => `${title} 묶음 수정 확인`,
+    confirmTitle: (title) => `${title} 정기 수업 수정 확인`,
     confirmLead: (lastDate, staffName) => `마지막 날 ${lastDate} · 담당 직원 ${staffName}`,
     rows: {
       create: '새로 만들 수업',
@@ -253,7 +253,7 @@ export const classSessionAdmin = {
     time: '시간',
     institution: '기관 · 대상',
     classType: '유형',
-    series: '묶음',
+    series: '정기 수업',
     staff: '직원',
     status: '상태',
     actions: '관리',
@@ -261,7 +261,7 @@ export const classSessionAdmin = {
   // 묶음 칸: 정기 수업 id, 정기 수업 정보가 없는 기존 수업은 '-'
   seriesId: (id) => `#${id}`,
   seriesNone: '-',
-  seriesNoneTitle: '정기 수업 기능이 생기기 전에 등록한 수업이라 묶음이 없어요',
+  seriesNoneTitle: '정기 수업 기능이 생기기 전에 등록한 수업이라 정기 수업 정보가 없어요',
   empty: '이 기간에 할당된 수업이 없어요.',
   lockedHint: '수업 시작·종료 기록이 있는 날의 수업은 고치거나 지울 수 없어요.',
   edit: '수정',
