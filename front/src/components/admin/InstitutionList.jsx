@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { daysOfWeek, institutionAdmin, shortDateLabel } from '../../data/attendanceAdminContent'
 import { formatTime } from '../attendance/attendanceFormat'
+import RegionTabs from './RegionTabs'
+import { ALL_REGIONS, regionLabel } from './institutionRegion'
 import './AdminForm.css'
 import './InstitutionList.css'
 
@@ -16,17 +18,22 @@ function matches(institution, query) {
   return `${institution.name} ${institution.address}`.toLowerCase().includes(query)
 }
 
-// 기관 표 (EMP-FR-012, EMP-SCR-006 11-18 초안). 기관 이름·주소로 찾고, 줄마다 수업 추가·수정·삭제.
+// 기관 표 (EMP-FR-012, EMP-SCR-006 11-18 초안). 지역 탭(EMP-FR-025)과 기관 이름·주소로 찾고, 줄마다 수업 추가·수정·삭제.
+// 순서는 서버가 준 기관 이름 가나다순. addButton(새 기관 등록)은 찾기 줄 오른쪽 끝에 둔다.
 // onAddClass(institution), onEdit(institution), onDelete(institution). selectedId인 줄을 강조한다
-function InstitutionList({ institutions, selectedId, onAddClass, onEdit, onDelete }) {
+function InstitutionList({ institutions, selectedId, addButton, onAddClass, onEdit, onDelete }) {
   const [query, setQuery] = useState('')
+  const [region, setRegion] = useState(ALL_REGIONS)
   const text = institutionAdmin
   const { columns } = text
   const normalized = query.trim().toLowerCase()
-  const shown = normalized ? institutions.filter((institution) => matches(institution, normalized)) : institutions
+  const inRegion =
+    region === ALL_REGIONS ? institutions : institutions.filter((institution) => institution.region === region)
+  const shown = normalized ? inRegion.filter((institution) => matches(institution, normalized)) : inRegion
 
   return (
     <div className="institution-list">
+      <RegionTabs regions={institutions.map((institution) => institution.region)} value={region} onChange={setRegion} />
       <div className="institution-list__bar">
         <div className="admin-form__field institution-list__search">
           <label className="admin-form__label" htmlFor="institution-query">
@@ -41,7 +48,10 @@ function InstitutionList({ institutions, selectedId, onAddClass, onEdit, onDelet
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
-        <p className="institution-list__count">{text.count(shown.length)}</p>
+        <div className="institution-list__bar-end">
+          <p className="institution-list__count">{text.count(shown.length)}</p>
+          {addButton}
+        </div>
       </div>
 
       {shown.length === 0 ? (
@@ -73,7 +83,9 @@ function InstitutionList({ institutions, selectedId, onAddClass, onEdit, onDelet
                       <button type="button" className="institution-list__name" onClick={() => onEdit(institution)}>
                         {institution.name}
                       </button>
-                      <span className="institution-list__sub">{institution.address}</span>
+                      <span className="institution-list__sub">
+                        {regionLabel(institution.region)} · {institution.address}
+                      </span>
                     </td>
                     <td>
                       {firstSchedule ? scheduleLabel(firstSchedule) : text.noSchedule}

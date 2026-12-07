@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { institutionAdmin } from '../../data/attendanceAdminContent'
+import { institutionAdmin, institutionRegions } from '../../data/attendanceAdminContent'
 import InstitutionMap from './InstitutionMap'
+import { guessRegion } from './institutionRegion'
 import { loadKakaoMaps, searchAddress, searchPlaces } from './kakaoMap'
 import './AdminForm.css'
 import './InstitutionForm.css'
@@ -11,6 +12,7 @@ function toNumber(value) {
 
 // 기관 등록·수정 (EMP-FR-012). 기관명(키워드)이나 주소로 찾기 → 지도에서 핀 보정 → 위도·경도 확인 후 저장.
 // 지도를 못 불러오면(키 없음·실패) 위도·경도를 직접 입력한다.
+// 지역(EMP-FR-025)은 주소가 바뀔 때마다 주소로 추천해 골라 두고, 관리자가 직접 바꾼 뒤에는 덮어쓰지 않는다.
 // institution이 null이면 새 기관. onSave(body), onDelete()(삭제 확인으로 넘어감), onCancel(). 부모가 key로 폼을 새로 만든다
 function InstitutionForm({ institution, busy, onSave, onDelete, onCancel }) {
   const [form, setForm] = useState(() => ({
@@ -18,7 +20,12 @@ function InstitutionForm({ institution, busy, onSave, onDelete, onCancel }) {
     address: institution?.address ?? '',
     latitude: institution ? String(institution.latitude) : '',
     longitude: institution ? String(institution.longitude) : '',
+    region: institution?.region ?? '',
   }))
+  // 관리자가 지역을 직접 고르면 true. 그 뒤로는 주소가 바뀌어도 추천하지 않는다
+  const [regionPicked, setRegionPicked] = useState(false)
+  // 지금 지역이 주소로 추천한 값이면 true (안내 문구 표시)
+  const [regionGuessed, setRegionGuessed] = useState(false)
   const [map, setMap] = useState({ status: 'loading', maps: null })
   const [searching, setSearching] = useState(false)
   // 기관명 검색: keyword 입력값, places 결과(null이면 목록을 닫은 상태)
@@ -42,8 +49,19 @@ function InstitutionForm({ institution, busy, onSave, onDelete, onCancel }) {
   }, [])
 
   const change = (patch) => {
-    setForm((current) => ({ ...current, ...patch }))
+    const next = { ...patch }
+    if (patch.address !== undefined && !regionPicked) {
+      next.region = guessRegion(patch.address) ?? ''
+      setRegionGuessed(next.region !== '')
+    }
+    setForm((current) => ({ ...current, ...next }))
     setError('')
+  }
+
+  const pickRegion = (region) => {
+    setRegionPicked(true)
+    setRegionGuessed(false)
+    change({ region })
   }
 
   const search = async () => {
@@ -98,7 +116,11 @@ function InstitutionForm({ institution, busy, onSave, onDelete, onCancel }) {
       setError(text.needLocation)
       return
     }
-    onSave({ name: form.name.trim(), address: form.address.trim(), latitude, longitude })
+    if (!form.region) {
+      setError(text.needRegion)
+      return
+    }
+    onSave({ name: form.name.trim(), address: form.address.trim(), latitude, longitude, region: form.region })
   }
 
   const mapReady = map.status === 'ready'
@@ -212,6 +234,29 @@ function InstitutionForm({ institution, busy, onSave, onDelete, onCancel }) {
             </button>
           )}
         </div>
+      </div>
+
+      <div className="admin-form__field institution-form__region">
+        <label className="admin-form__label" htmlFor="institution-region">
+          {text.region}
+        </label>
+        <select
+          id="institution-region"
+          className="admin-form__input"
+          required
+          value={form.region}
+          onChange={(event) => pickRegion(event.target.value)}
+        >
+          <option value="" disabled>
+            {text.regionPlaceholder}
+          </option>
+          {institutionRegions.map((region) => (
+            <option key={region.id} value={region.id}>
+              {region.label}
+            </option>
+          ))}
+        </select>
+        {regionGuessed && <p className="admin-form__hint">{text.regionHint}</p>}
       </div>
 
       {mapReady ? (

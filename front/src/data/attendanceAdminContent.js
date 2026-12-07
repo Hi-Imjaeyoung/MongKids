@@ -265,9 +265,27 @@ export const classSessionAdmin = {
 }
 
 // 기관 (EMP-FR-012, EMP-SCR-006 11-18 초안 "기관 (표 형태 목록)")
+// 기관 지역 (EMP-FR-025). 서버 InstitutionRegion과 같은 순서 = 지역 탭 순서. 시 단위(동탄은 화성, 사용자 결정 2026-12-07)
+export const institutionRegions = [
+  { id: 'YONGIN', label: '용인' },
+  { id: 'SUWON', label: '수원' },
+  { id: 'SEONGNAM', label: '성남' },
+  { id: 'HWASEONG', label: '화성' },
+  { id: 'OSAN', label: '오산' },
+  { id: 'PYEONGTAEK', label: '평택' },
+  { id: 'GWANGJU', label: '광주' },
+  { id: 'OTHER', label: '그 외' },
+]
+
+// 지역 탭 (기관 표·미정 수업 배정 공용)
+export const regionTabs = {
+  label: '지역',
+  all: '전체',
+  withCount: (label, count) => `${label} ${count}`,
+}
+
 export const institutionAdmin = {
   title: '기관',
-  description: '수업하는 기관을 한눈에 보고 관리해요. 기관을 등록한 뒤 "수업 추가"로 이 기관 수업을 넣을 수 있어요.',
   add: '새 기관 등록',
   listLabel: '기관 목록',
   count: (count) => `기관 ${count}곳`,
@@ -299,6 +317,10 @@ export const institutionAdmin = {
   placeSelect: (name, address) => `${name}, ${address} 고르기`,
   name: '기관 이름',
   address: '주소',
+  region: '지역',
+  regionPlaceholder: '지역 고르기',
+  regionHint: '주소로 자동으로 골라 두었어요. 다르면 바꿔 주세요.',
+  needRegion: '지역을 골라 주세요.',
   search: '주소로 찾기',
   searching: '찾는 중…',
   notFound: '주소를 찾지 못했어요. 도로명 주소나 지번 주소로 다시 입력해 주세요.',

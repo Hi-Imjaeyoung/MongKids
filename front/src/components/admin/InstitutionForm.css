@@ -71,3 +71,8 @@
   font-size: 12px;
   color: var(--text-sub);
 }
+
+/* 지역 (EMP-FR-025) */
+.institution-form__region .admin-form__input {
+  width: min(100%, 200px);
+}
