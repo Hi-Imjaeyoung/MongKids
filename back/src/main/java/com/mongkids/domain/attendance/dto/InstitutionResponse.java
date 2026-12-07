@@ -10,11 +10,13 @@ import java.util.Map;
 import java.util.TreeSet;
 
 import com.mongkids.domain.attendance.entity.Institution;
+import com.mongkids.domain.attendance.entity.InstitutionRegion;
 
 /**
  * 기관과 위치 (EMP-FR-012). 삭제하면 수업({@code classSessionCount})과 기록을 함께 지운다.
  * 기관 표(EMP-SCR-006)에 보여 줄 앞으로 수업 요약을 함께 담는다.
  *
+ * @param region 지역 (EMP-FR-025)
  * @param classSessionCount 지난 수업을 포함한 전체 할당 수업
  * @param upcomingClassCount 아직 끝나지 않은 수업 (오늘 남은 수업 포함)
  * @param unassignedUpcomingCount 그 가운데 직원 미정 수업 (EMP-FR-021)
@@ -27,6 +29,7 @@ public record InstitutionResponse(
 	String address,
 	double latitude,
 	double longitude,
+	InstitutionRegion region,
 	long classSessionCount,
 	long upcomingClassCount,
 	long unassignedUpcomingCount,
@@ -41,7 +44,7 @@ public record InstitutionResponse(
 		NextClass next = upcoming.isEmpty() ? null
 			: new NextClass(upcoming.get(0).classDate(), upcoming.get(0).startTime());
 		return new InstitutionResponse(institution.getId(), institution.getName(), institution.getAddress(),
-			institution.getLatitude(), institution.getLongitude(), classSessionCount, upcoming.size(),
+			institution.getLatitude(), institution.getLongitude(), institution.getRegion(), classSessionCount, upcoming.size(),
 			upcoming.stream().filter(UpcomingClass::unassigned).count(), next, schedules(upcoming));
 	}
 

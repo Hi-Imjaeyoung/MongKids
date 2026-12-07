@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react'
 import { assignSeriesStaff, getSeriesStaffSuggestions, getUnassignedSeries } from '../../api/admin'
 import AdminNotice from '../../components/admin/AdminNotice'
 import AdminQueryBody from '../../components/admin/AdminQueryBody'
+import RegionTabs from '../../components/admin/RegionTabs'
 import SeriesFilter from '../../components/admin/SeriesFilter'
 import SeriesSuggestion from '../../components/admin/SeriesSuggestion'
 import SeriesTable from '../../components/admin/SeriesTable'
+import { ALL_REGIONS } from '../../components/admin/institutionRegion'
 import { seriesAdmin } from '../../data/attendanceAdminContent'
 import useAdminQuery from '../useAdminQuery'
 
@@ -20,13 +22,24 @@ function UnassignedSeriesView() {
   const suggestion = useAdminQuery(loadSuggestion, selectedId === null ? null : { seriesId: selectedId })
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [region, setRegion] = useState(ALL_REGIONS)
   const [institutionId, setInstitutionId] = useState(null)
-  // 기관 필터는 목록에 나온 기관만 고를 수 있게 한다
+  // 지역 탭(EMP-FR-025)으로 먼저 좁히고, 기관 필터는 그 지역 목록에 나온 기관만 가나다순으로 고르게 한다
+  const inRegion = useMemo(
+    () => (list.data ?? []).filter((series) => region === ALL_REGIONS || series.institutionRegion === region),
+    [list.data, region],
+  )
   const institutions = useMemo(() => {
-    const byId = new Map((list.data ?? []).map((series) => [series.institutionId, series.institutionName]))
+    const byId = new Map(inRegion.map((series) => [series.institutionId, series.institutionName]))
     return [...byId].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
-  }, [list.data])
-  const items = list.data?.filter((series) => institutionId === null || series.institutionId === institutionId)
+  }, [inRegion])
+  const items = list.data && inRegion.filter((series) => institutionId === null || series.institutionId === institutionId)
+
+  const changeRegion = (value) => {
+    setRegion(value)
+    setInstitutionId(null)
+    setSelectedId(null)
+  }
 
   const changeInstitution = (value) => {
     setInstitutionId(value)
@@ -70,6 +83,11 @@ function UnassignedSeriesView() {
   return (
     <>
       <p className="admin-section__description">{seriesAdmin.description}</p>
+      <RegionTabs
+        regions={(list.data ?? []).map((series) => series.institutionRegion)}
+        value={region}
+        onChange={changeRegion}
+      />
       <SeriesFilter institutions={institutions} value={institutionId} onChange={changeInstitution} />
       {message && (
         <p className="admin-callout admin-callout--info" role="status">

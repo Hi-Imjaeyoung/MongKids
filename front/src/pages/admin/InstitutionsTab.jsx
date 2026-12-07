@@ -22,6 +22,8 @@ import '../../components/admin/AdminForm.css'
 const NO_PARAMS = {}
 const CLOSED = { type: null, id: null }
 
+const sortByName = (items) => [...items].sort((a, b) => a.name.localeCompare(b.name, 'ko') || a.id - b.id)
+
 // 기관 (EMP-FR-012, EMP-SCR-006 11-18 초안 "기관 (표 형태 목록)"). 표의 줄마다 수업 추가·수정·삭제를 모달로 연다.
 // 모달은 입력 중 실수로 닫히지 않게 배경을 눌러도 닫히지 않는다(닫기·취소 버튼과 Esc만).
 // 수정 폼에서 삭제를 누르면 같은 모달이 삭제 확인으로 바뀌고 "돌아가기"로 폼에 돌아간다
@@ -56,8 +58,9 @@ function InstitutionsTab() {
   const save = (body) =>
     run(async () => {
       const saved = target ? await updateInstitution(target.id, body) : await createInstitution(body)
+      // 서버 목록처럼 기관 이름 가나다순을 유지한다 (EMP-FR-025)
       institutions.setData((current) =>
-        target ? current.map((item) => (item.id === saved.id ? saved : item)) : [...current, saved],
+        sortByName(target ? current.map((item) => (item.id === saved.id ? saved : item)) : [...current, saved]),
       )
     })
 
@@ -75,6 +78,13 @@ function InstitutionsTab() {
     })
 
   const open = modal.type === 'new' || target !== null
+  const addButton = (
+    <button type="button" className="admin-form__button institution-list__add" onClick={() => openModal('new')}>
+      {institutionAdmin.add}
+    </button>
+  )
+  // 새 기관 등록 버튼은 기관 표의 찾기 줄 오른쪽 끝에 둔다. 표가 없을 때(빈 목록·오류)만 위 필터 줄에 둔다
+  const listShown = institutions.data?.length > 0
   const labels = {
     new: institutionAdmin.createTitle,
     edit: target && institutionAdmin.editTitle(target.name),
@@ -85,12 +95,7 @@ function InstitutionsTab() {
   return (
     <AdminSection
       title={institutionAdmin.title}
-      description={institutionAdmin.description}
-      toolbar={
-        <button type="button" className="admin-form__button admin-form__button--dark" onClick={() => openModal('new')}>
-          {institutionAdmin.add}
-        </button>
-      }
+      toolbar={listShown ? null : addButton}
     >
       {message && (
         <p className="admin-callout admin-callout--info" role="status">
@@ -102,6 +107,7 @@ function InstitutionsTab() {
           <InstitutionList
             institutions={items}
             selectedId={open ? modal.id : null}
+            addButton={addButton}
             onAddClass={(item) => openModal('addClass', item)}
             onEdit={(item) => openModal('edit', item)}
             onDelete={(item) => openModal('delete', item)}
