@@ -19,6 +19,7 @@ import com.mongkids.domain.attendance.dto.InstitutionDeletePreviewResponse;
 import com.mongkids.domain.attendance.dto.InstitutionRequest;
 import com.mongkids.domain.attendance.dto.InstitutionResponse;
 import com.mongkids.domain.attendance.dto.InstitutionResponse.UpcomingClass;
+import com.mongkids.domain.attendance.entity.ClassSeries;
 import com.mongkids.domain.attendance.entity.DayCheck;
 import com.mongkids.domain.attendance.entity.DayEnd;
 import com.mongkids.domain.attendance.entity.DayEndImage;
@@ -78,9 +79,12 @@ public class InstitutionService {
 		Map<Long, List<UpcomingClass>> upcoming = findUpcoming(null).stream()
 			.collect(Collectors.groupingBy(UpcomingSession::getInstitutionId,
 				Collectors.mapping(InstitutionService::toUpcomingClass, Collectors.toList())));
+		Map<Long, List<ClassSeries>> series = findOngoingSeries(null).stream()
+			.collect(Collectors.groupingBy(item -> item.getInstitution().getId()));
 		return institutionRepository.findAllByOrderByNameAscIdAsc().stream()
 			.map(institution -> InstitutionResponse.of(institution, counts.getOrDefault(institution.getId(), 0L),
-				upcoming.getOrDefault(institution.getId(), List.of())))
+				upcoming.getOrDefault(institution.getId(), List.of()),
+				series.getOrDefault(institution.getId(), List.of())))
 			.toList();
 	}
 
@@ -95,7 +99,7 @@ public class InstitutionService {
 			.region(request.region())
 			.build();
 		institutionRepository.save(institution);
-		return InstitutionResponse.of(institution, 0, List.of());
+		return InstitutionResponse.of(institution, 0, List.of(), List.of());
 	}
 
 	@Transactional
@@ -112,7 +116,8 @@ public class InstitutionService {
 			travelTimeService.deleteByInstitution(institutionId);
 		}
 		return InstitutionResponse.of(institution, classSessionRepository.countByInstitutionId(institutionId),
-			findUpcoming(institutionId).stream().map(InstitutionService::toUpcomingClass).toList());
+			findUpcoming(institutionId).stream().map(InstitutionService::toUpcomingClass).toList(),
+			findOngoingSeries(institutionId));
 	}
 
 	/**
@@ -180,6 +185,11 @@ public class InstitutionService {
 	private List<UpcomingSession> findUpcoming(Long institutionId) {
 		LocalDateTime now = LocalDateTime.now(clock);
 		return classSessionRepository.findUpcoming(now.toLocalDate(), now.toLocalTime(), institutionId);
+	}
+
+	// 종료일이 오늘 이후인 정기 수업 (EMP-SCR-006 기관 표). institutionId가 null이면 모든 기관
+	private List<ClassSeries> findOngoingSeries(Long institutionId) {
+		return classSeriesRepository.findOngoing(LocalDate.now(clock), institutionId);
 	}
 
 	private static UpcomingClass toUpcomingClass(UpcomingSession session) {

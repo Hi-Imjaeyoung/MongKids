@@ -197,12 +197,16 @@ public class ClassSeriesService {
 	}
 
 	/**
-	 * 정기 수업 한 건 (묶음 수정 화면 초기값, EMP-FR-026).
+	 * 정기 수업 한 건 (기관 표 정기 수업 정보, 묶음 수정 화면 초기값, EMP-FR-026).
 	 */
 	public ClassSeriesResponse getSeriesDetail(Long adminId, Long seriesId) {
 		memberService.validateAdmin(adminId);
 		ClassSeries series = getSeries(seriesId);
-		return ClassSeriesResponse.of(series, maxLastDate(series));
+		LocalDateTime now = LocalDateTime.now(clock);
+		List<ClassSession> upcoming = classSessionRepository.findUpcomingBySeries(seriesId, now.toLocalDate(),
+			now.toLocalTime());
+		return ClassSeriesResponse.of(series, maxLastDate(series), upcoming.size(),
+			upcoming.stream().filter(ClassSession::isUnassigned).count());
 	}
 
 	/**

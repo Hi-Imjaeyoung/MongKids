@@ -1,5 +1,6 @@
 package com.mongkids.domain.attendance.repository;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +20,14 @@ public interface ClassSeriesRepository extends JpaRepository<ClassSeries, Long> 
 
 	@EntityGraph(attributePaths = "institution")
 	List<ClassSeries> findByIdIn(Collection<Long> ids);
+
+	// 기관 표의 진행 중 정기 수업 (EMP-SCR-006). institutionId가 null이면 모든 기관
+	@EntityGraph(attributePaths = "staff")
+	@Query("""
+		select s from ClassSeries s
+		where s.lastDate >= :today and (:institutionId is null or s.institution.id = :institutionId)
+		""")
+	List<ClassSeries> findOngoing(@Param("today") LocalDate today, @Param("institutionId") Long institutionId);
 
 	// 기관 삭제 (EMP-FR-012). 수업 회차를 먼저 지운다
 	@Modifying(flushAutomatically = true, clearAutomatically = true)

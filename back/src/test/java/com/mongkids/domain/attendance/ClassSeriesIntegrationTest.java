@@ -311,7 +311,14 @@ class ClassSeriesIntegrationTest {
 			.andExpect(jsonPath("$.data.institutionName").value("해님어린이집"))
 			.andExpect(jsonPath("$.data.lastDate").value("2026-11-16"))
 			.andExpect(jsonPath("$.data.maxLastDate").value("2027-10-26"))
+			.andExpect(jsonPath("$.data.upcomingCount").value(3))
+			.andExpect(jsonPath("$.data.unassignedUpcomingCount").value(3))
 			.andExpect(jsonPath("$.data.staffId").doesNotExist());
+		// 기관 표에 진행 중 정기 수업이 함께 온다 (EMP-SCR-006)
+		mockMvc.perform(get("/api/v1/admin/institutions").cookie(admin))
+			.andExpect(jsonPath("$.data[?(@.name == '해님어린이집')].series[0].seriesId").value(seriesId.intValue()))
+			.andExpect(jsonPath("$.data[?(@.name == '해님어린이집')].series[0].daysOfWeek[0]").value("MONDAY"))
+			.andExpect(jsonPath("$.data[?(@.name == '별빛유치원')].series.length()").value(0));
 		// 회차 목록에 정기 수업 id가 함께 온다
 		mockMvc.perform(get("/api/v1/admin/attendance/classes").cookie(admin)
 				.param("from", TODAY.toString()).param("to", TODAY.toString()))
@@ -359,6 +366,9 @@ class ClassSeriesIntegrationTest {
 			.setParameter("id", seriesId).getResultList();
 		assertThat(remaining).containsExactly(TODAY.minusWeeks(1), TODAY, TODAY.plusWeeks(3));
 		assertThat(singleSeries().getLastDate()).isEqualTo(TODAY.minusDays(1));
+		// 종료일이 지난 정기 수업은 기관 표에 나오지 않는다
+		mockMvc.perform(get("/api/v1/admin/institutions").cookie(admin))
+			.andExpect(jsonPath("$.data[?(@.name == '해님어린이집')].series.length()").value(0));
 	}
 
 	@Test
