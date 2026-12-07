@@ -1,4 +1,4 @@
-import { classSessionAdmin, eventTag, seriesAdmin, shortDateLabel } from '../../data/attendanceAdminContent'
+import { classSessionAdmin, classTypes, seriesAdmin, shortDateLabel } from '../../data/attendanceAdminContent'
 import { formatTimeRange } from '../attendance/attendanceFormat'
 import ClassStatusBadge from '../attendance/ClassStatusBadge'
 import AdminBadge from './AdminBadge'
@@ -6,10 +6,13 @@ import { isEditableSession } from './attendanceAdminFormat'
 import './AdminForm.css'
 import './ClassSessionTable.css'
 
+const CLASS_TYPE_LABELS = Object.fromEntries(classTypes.map((type) => [type.id, type.label]))
+
 // 수업 할당 표 (EMP-FR-004). items는 AdminClassSessionResponse[].
 // 수업마다 수정 onEdit(item)·삭제 onDelete(item). busyId인 줄은 버튼을 잠근다.
 // 상태는 하루 단위 적용 전 수업 단위 기록이 있을 때만 보여 준다 (하루 기록은 수업 기록 메뉴에서).
 // 직원 미정 수업(EMP-FR-021)은 직원 칸에 "미정"(지난 수업은 빨강)을 보여 주고, 고르기 칸으로 일괄 배정할 수업을 고른다.
+// 유형 칸은 정기 수업·행사(보라 태그), 묶음 칸은 정기 수업(EMP-FR-024) id를 보여 준다.
 // selectedIds: 고른 수업 id Set, onToggle(id), onToggleAll(ids, checked), today: 'YYYY-MM-DD'
 // 정기 수업(EMP-FR-024)에서 나온 수업은 "묶음 수정" onEditSeries(seriesId)로 묶음 전체를 고친다 (EMP-FR-026)
 function ClassSessionTable({ items, busyId, today, selectedIds, onToggle, onToggleAll, onEdit, onDelete, onEditSeries }) {
@@ -35,6 +38,8 @@ function ClassSessionTable({ items, busyId, today, selectedIds, onToggle, onTogg
             <th scope="col">{columns.date}</th>
             <th scope="col">{columns.time}</th>
             <th scope="col">{columns.institution}</th>
+            <th scope="col">{columns.classType}</th>
+            <th scope="col">{columns.series}</th>
             <th scope="col">{columns.staff}</th>
             <th scope="col">{columns.status}</th>
             <th scope="col">{columns.actions}</th>
@@ -67,15 +72,21 @@ function ClassSessionTable({ items, busyId, today, selectedIds, onToggle, onTogg
                 </td>
                 <td>{shortDateLabel(classSession.classDate)}</td>
                 <td>{formatTimeRange(classSession)}</td>
+                <td>{title}</td>
                 <td>
-                  {title}
-                  {classSession.classType === 'EVENT' && (
-                    <>
-                      {' '}
-                      <AdminBadge tone="purple" shape="tag">
-                        {eventTag}
-                      </AdminBadge>
-                    </>
+                  {classSession.classType === 'EVENT' ? (
+                    <AdminBadge tone="purple" shape="tag">
+                      {CLASS_TYPE_LABELS.EVENT}
+                    </AdminBadge>
+                  ) : (
+                    CLASS_TYPE_LABELS[classSession.classType] ?? CLASS_TYPE_LABELS.REGULAR
+                  )}
+                </td>
+                <td className="class-session-table__series">
+                  {item.seriesId ? (
+                    classSessionAdmin.seriesId(item.seriesId)
+                  ) : (
+                    <span title={classSessionAdmin.seriesNoneTitle}>{classSessionAdmin.seriesNone}</span>
                   )}
                 </td>
                 <td>
