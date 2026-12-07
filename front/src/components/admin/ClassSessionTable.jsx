@@ -1,4 +1,4 @@
-import { classSessionAdmin, eventTag, shortDateLabel } from '../../data/attendanceAdminContent'
+import { classSessionAdmin, eventTag, seriesAdmin, shortDateLabel } from '../../data/attendanceAdminContent'
 import { formatTimeRange } from '../attendance/attendanceFormat'
 import ClassStatusBadge from '../attendance/ClassStatusBadge'
 import AdminBadge from './AdminBadge'
@@ -11,7 +11,8 @@ import './ClassSessionTable.css'
 // 상태는 하루 단위 적용 전 수업 단위 기록이 있을 때만 보여 준다 (하루 기록은 수업 기록 메뉴에서).
 // 직원 미정 수업(EMP-FR-021)은 직원 칸에 "미정"(지난 수업은 빨강)을 보여 주고, 고르기 칸으로 일괄 배정할 수업을 고른다.
 // selectedIds: 고른 수업 id Set, onToggle(id), onToggleAll(ids, checked), today: 'YYYY-MM-DD'
-function ClassSessionTable({ items, busyId, today, selectedIds, onToggle, onToggleAll, onEdit, onDelete }) {
+// 정기 수업(EMP-FR-024)에서 나온 수업은 "묶음 수정" onEditSeries(seriesId)로 묶음 전체를 고친다 (EMP-FR-026)
+function ClassSessionTable({ items, busyId, today, selectedIds, onToggle, onToggleAll, onEdit, onDelete, onEditSeries }) {
   const { columns } = classSessionAdmin
   const unassignedIds = items.filter((item) => item.staffId === null).map((item) => item.classSession.id)
   const allSelected = unassignedIds.length > 0 && unassignedIds.every((id) => selectedIds.has(id))
@@ -107,6 +108,16 @@ function ClassSessionTable({ items, busyId, today, selectedIds, onToggle, onTogg
                     >
                       {classSessionAdmin.delete}
                     </button>
+                    {item.seriesId && (
+                      <button
+                        type="button"
+                        className="admin-form__button admin-form__button--ghost admin-form__button--sm"
+                        title={seriesAdmin.edit.openTitle}
+                        onClick={() => onEditSeries(item.seriesId)}
+                      >
+                        {seriesAdmin.edit.open}
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

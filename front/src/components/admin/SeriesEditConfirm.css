@@ -1,0 +1,48 @@
+.series-edit-confirm__lead {
+  margin: 0;
+  color: var(--text-sub);
+  font-size: 14px;
+  word-break: keep-all;
+}
+
+/* 바뀔 수업 수 */
+.series-edit-confirm__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.series-edit-confirm__item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  font-size: 14px;
+  word-break: keep-all;
+}
+
+.series-edit-confirm__item strong {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.series-edit-confirm__item--danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.series-edit-confirm__item--muted {
+  color: var(--text-sub);
+}
+
+.series-edit-confirm__hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+}

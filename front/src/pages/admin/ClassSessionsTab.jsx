@@ -4,6 +4,7 @@ import {
   createClassSessions,
   deleteClassSession,
   getClassRecords,
+  updateClassSeries,
   updateClassSession,
 } from '../../api/admin'
 import AdminModal from '../../components/admin/AdminModal'
@@ -15,6 +16,8 @@ import ClassFilters from '../../components/admin/ClassFilters'
 import ClassSessionForm from '../../components/admin/ClassSessionForm'
 import ClassSessionTable from '../../components/admin/ClassSessionTable'
 import FilterChips from '../../components/admin/FilterChips'
+import SeriesEditConfirm from '../../components/admin/SeriesEditConfirm'
+import SeriesEditForm from '../../components/admin/SeriesEditForm'
 import { addDays, toIsoDate } from '../../components/admin/attendanceAdminFormat'
 import { formatTime } from '../../components/attendance/attendanceFormat'
 import { classFilters, classSessionAdmin, seriesAdmin, shortDateLabel } from '../../data/attendanceAdminContent'
@@ -34,6 +37,7 @@ const VIEWS = [
 // 수업 할당 (EMP-FR-004). 기본은 오늘부터 2주.
 // "수업 등록"을 누르면 반복 등록 폼을, 목록의 수정을 누르면 그 수업 수정 폼을 모달로 연다.
 // 직원 미정 수업(EMP-FR-021)은 고르기 칸으로 골라 직원 한 명에게 한꺼번에 배정한다.
+// 정기 수업에서 나온 수업의 "묶음 수정"은 기간·담당 직원 폼 → 바뀔 수업 수 확인 창을 같은 모달에서 보여 준다 (EMP-FR-026).
 // "미정 수업 배정" 보기(EMP-SCR-007)에서는 정기 수업 묶음마다 추천 직원을 보고 오늘 이후 회차를 배정한다
 function ClassSessionsTab() {
   const [view, setView] = useState('sessions')
@@ -68,7 +72,29 @@ function SessionsView({ viewSwitch }) {
   // 일괄 배정할 직원 미정 수업 id
   const [selectedIds, setSelectedIds] = useState(() => new Set())
 
+  // 묶음 수정 (EMP-FR-026): { seriesId, series, body, preview }. preview가 있으면 확인 창
+  const [seriesEdit, setSeriesEdit] = useState(null)
+
   const close = useCallback(() => setEditing(null), [])
+  const closeSeries = useCallback(() => setSeriesEdit(null), [])
+  const openSeries = (seriesId) => {
+    setMessage('')
+    setSeriesEdit({ seriesId, series: null, body: null, preview: null })
+  }
+  const applySeries = async () => {
+    setBusy(true)
+    try {
+      const result = await updateClassSeries(seriesEdit.seriesId, seriesEdit.body)
+      setSeriesEdit(null)
+      setSelectedIds(new Set())
+      setMessage(seriesAdmin.edit.done(result))
+      sessions.reload()
+    } catch (error) {
+      window.alert(error.message)
+    } finally {
+      setBusy(false)
+    }
+  }
   const openForm = (target) => {
     setMessage('')
     setEditing(target)
@@ -180,6 +206,7 @@ function SessionsView({ viewSwitch }) {
               onToggleAll={toggleAll}
               onEdit={openForm}
               onDelete={remove}
+              onEditSeries={openSeries}
             />
           )}
         </AdminQueryBody>
@@ -207,6 +234,32 @@ function SessionsView({ viewSwitch }) {
             onUpdate={(id, body) => save(() => updateClassSession(id, body), () => classSessionAdmin.updated)}
             onCancelEdit={close}
           />
+        </AdminModal>
+      )}
+      {seriesEdit && (
+        <AdminModal
+          label={seriesAdmin.edit.title}
+          closeLabel={classSessionAdmin.close}
+          closeOnBackdrop={false}
+          onClose={closeSeries}
+        >
+          {seriesEdit.preview ? (
+            <SeriesEditConfirm
+              series={seriesEdit.series}
+              preview={seriesEdit.preview}
+              busy={busy}
+              onConfirm={applySeries}
+              onBack={() => setSeriesEdit((current) => ({ ...current, preview: null }))}
+            />
+          ) : (
+            <SeriesEditForm
+              seriesId={seriesEdit.seriesId}
+              staffs={staffs}
+              initial={seriesEdit.body}
+              onPreview={(next) => setSeriesEdit((current) => ({ ...current, ...next }))}
+              onCancel={closeSeries}
+            />
+          )}
         </AdminModal>
       )}
     </AdminSection>

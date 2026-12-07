@@ -205,6 +205,42 @@ export const seriesAdmin = {
   submit: (name, count) => `${name}님에게 ${count}회 배정`,
   assigned: (count, name) => `수업 ${count}회를 ${name}님에게 배정했어요.`,
   travelNote: '이동 시간은 기관 사이 자동차 길찾기(추천 경로) 기준이에요. 직원 집에서 오가는 시간은 계산하지 않아요.',
+  // 정기 수업 묶음 수정 (EMP-FR-026)
+  edit: {
+    open: '묶음 수정',
+    openTitle: '이 수업이 속한 정기 수업 전체의 기간·담당 직원을 고쳐요',
+    title: '정기 수업 묶음 수정',
+    loading: '정기 수업을 불러오고 있어요.',
+    facts: { schedule: '요일·시간', period: '지금 기간', staff: '담당 직원' },
+    lastDate: '마지막 날',
+    lastDateHint: (max) => `늘리면 늘어난 기간 수업을 만들고, 줄이면 그 뒤 수업을 지워요. 시작일부터 1년(${max})까지예요`,
+    staff: '담당 직원',
+    staffHint: '바꾸면 한 회만 따로 고친 수업도 함께 바뀌어요. 새 직원의 다른 수업과 시간이 겹치면 바꾸지 않아요',
+    scope:
+      '오늘 이후이면서 수업 시작·종료 기록이 없는 수업만 바뀌어요. 지난 수업, 기록이 있는 수업, 그날 하루 시작 기록이 있는 수업은 그대로예요. 요일·시간은 바꿀 수 없어요.',
+    previewing: '확인하는 중…',
+    next: '바뀔 수업 확인',
+    cancel: '취소',
+    confirmTitle: (title) => `${title} 묶음 수정 확인`,
+    confirmLead: (lastDate, staffName) => `마지막 날 ${lastDate} · 담당 직원 ${staffName}`,
+    rows: {
+      create: '새로 만들 수업',
+      delete: '지울 수업 (줄인 기간 뒤)',
+      staff: (staffName) => `담당 직원이 ${staffName}(으)로 바뀌는 수업`,
+      skipped: '그대로 두는 수업',
+    },
+    skippedHint: '수업 시작·종료 기록이나 그날 하루 시작 기록이 있어요',
+    count: (count) => `${count}회`,
+    noChange: '바뀌는 수업이 없어요.',
+    back: '돌아가기',
+    submit: '적용',
+    saving: '적용하는 중…',
+    staffNone: '미정',
+    done: (result) =>
+      `정기 수업을 고쳤어요. 새로 만든 수업 ${result.createCount}회, 지운 수업 ${result.deleteCount}회, 직원 바뀐 수업 ${result.staffChangeCount}회${
+        result.skippedCount > 0 ? `, 그대로 둔 수업 ${result.skippedCount}회` : ''
+      }.`,
+  },
 }
 
 // 수업 할당 (EMP-FR-004)
