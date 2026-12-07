@@ -356,7 +356,7 @@ DDL 변경 없음. 사진 S3 삭제에 새 권한이 필요하다.
 ## M-5. 기관 지역 (EMP-FR-025, #137)
 
 병합 전 (백엔드가 `validate`로 기동한다. 새 jar는 `institution.region`이 있어야 기동한다)
-- [ ] 1. 운영 RDS에 [`back/docs/sql/2026-12-institution-region-ddl.sql`](../back/docs/sql/2026-12-institution-region-ddl.sql) 실행 — 사용자. 컬럼 추가(기본값 `OTHER`) 뒤 기존 기관을 주소로 채우고, 끝의 `select`로 지역별 수와 `OTHER`로 남은 기관을 확인. 기본값이 있어 지금 운영 중인 jar에도 영향이 없다
+- [x] 1. (2026-12-07 적용, 사용자) 운영 RDS에 [`back/docs/sql/2026-12-institution-region-ddl.sql`](../back/docs/sql/2026-12-institution-region-ddl.sql) 실행 — 사용자. 컬럼 추가(기본값 `OTHER`) 뒤 기존 기관을 주소로 채우고, 끝의 `select`로 지역별 수와 `OTHER`로 남은 기관을 확인. 기본값이 있어 지금 운영 중인 jar에도 영향이 없다
 
 배포 후
 - [ ] 2. 관리자 "기관" → 지역 탭(전체 + 8개, 탭마다 수)으로 걸러지는지, 기관 이름 아래 지역이 보이는지. `그 외` 탭에 남은 기관은 수정에서 지역을 확인·변경
