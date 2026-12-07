@@ -353,6 +353,16 @@ DDL 변경 없음. 사진 S3 삭제에 새 권한이 필요하다.
 - [ ] 5. "OO님에게 N회 배정" → 오늘 이후 미정 회차만 그 직원에게 들어가고, 지난 미정 회차는 그대로인지
 - [ ] 6. 반복 등록 기간 1년이 등록되는지 (1년 넘으면 거절)
 
+## M-5. 기관 지역 (EMP-FR-025, #137)
+
+병합 전 (백엔드가 `validate`로 기동한다. 새 jar는 `institution.region`이 있어야 기동한다)
+- [ ] 1. 운영 RDS에 [`back/docs/sql/2026-12-institution-region-ddl.sql`](../back/docs/sql/2026-12-institution-region-ddl.sql) 실행 — 사용자. 컬럼 추가(기본값 `OTHER`) 뒤 기존 기관을 주소로 채우고, 끝의 `select`로 지역별 수와 `OTHER`로 남은 기관을 확인. 기본값이 있어 지금 운영 중인 jar에도 영향이 없다
+
+배포 후
+- [ ] 2. 관리자 "기관" → 지역 탭(전체 + 8개, 탭마다 수)으로 걸러지는지, 기관 이름 아래 지역이 보이는지. `그 외` 탭에 남은 기관은 수정에서 지역을 확인·변경
+- [ ] 3. 새 기관 등록: 장소·주소를 고르면 지역이 자동으로 골라지고, 직접 바꾼 뒤에는 주소를 바꿔도 그대로인지. 지역 없이 저장 불가
+- [ ] 4. "수업 할당" → "미정 수업 배정" → 지역 탭을 고르면 기관 필터·묶음 목록이 그 지역으로 좁혀지는지
+
 ## O. 수업 계획안 PDF (SCR-027, FR-032, #107, [ADR-009](adr/ADR-009-monthly-plan-restricted-preview.md))
 
 관리자가 `/plans`에서 PDF를 Presigned URL로 사진 버킷 `plans/*`에 올리고, 화면은 서버가 S3에서 읽어 주는 PDF(`/api/v1/class-plans/{id}/file`, 원본은 `/api/v1/admin/class-plans/{id}/original-file`)를 pdf.js로 그린다. 공개 CloudFront 주소는 쓰지 않는다.
