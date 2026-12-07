@@ -142,3 +142,27 @@
   color: var(--yellow-text);
   font-weight: 700;
 }
+
+/* 정기 수업 (EMP-SCR-006): 누르면 정보 모달. 둘째 줄부터는 institution-list__sub 크기 */
+.institution-list__series {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.institution-list__series.institution-list__sub {
+  color: var(--text-sub);
+  font-size: 12px;
+}
+
+.institution-list__series:hover {
+  color: var(--blue);
+}

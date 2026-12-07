@@ -4,7 +4,6 @@ import {
   createClassSessions,
   deleteClassSession,
   getClassRecords,
-  updateClassSeries,
   updateClassSession,
 } from '../../api/admin'
 import AdminModal from '../../components/admin/AdminModal'
@@ -16,8 +15,7 @@ import ClassFilters from '../../components/admin/ClassFilters'
 import ClassSessionForm from '../../components/admin/ClassSessionForm'
 import ClassSessionTable from '../../components/admin/ClassSessionTable'
 import FilterChips from '../../components/admin/FilterChips'
-import SeriesEditConfirm from '../../components/admin/SeriesEditConfirm'
-import SeriesEditForm from '../../components/admin/SeriesEditForm'
+import SeriesDialog from '../../components/admin/SeriesDialog'
 import { addDays, toIsoDate } from '../../components/admin/attendanceAdminFormat'
 import { formatTime } from '../../components/attendance/attendanceFormat'
 import { classFilters, classSessionAdmin, seriesAdmin, shortDateLabel } from '../../data/attendanceAdminContent'
@@ -72,28 +70,20 @@ function SessionsView({ viewSwitch }) {
   // 일괄 배정할 직원 미정 수업 id
   const [selectedIds, setSelectedIds] = useState(() => new Set())
 
-  // 묶음 수정 (EMP-FR-026): { seriesId, series, body, preview }. preview가 있으면 확인 창
-  const [seriesEdit, setSeriesEdit] = useState(null)
+  // 정기 수업 수정(EMP-FR-026) 모달을 연 정기 수업 id
+  const [seriesId, setSeriesId] = useState(null)
 
   const close = useCallback(() => setEditing(null), [])
-  const closeSeries = useCallback(() => setSeriesEdit(null), [])
-  const openSeries = (seriesId) => {
+  const closeSeries = useCallback(() => setSeriesId(null), [])
+  const openSeries = (id) => {
     setMessage('')
-    setSeriesEdit({ seriesId, series: null, body: null, preview: null })
+    setSeriesId(id)
   }
-  const applySeries = async () => {
-    setBusy(true)
-    try {
-      const result = await updateClassSeries(seriesEdit.seriesId, seriesEdit.body)
-      setSeriesEdit(null)
-      setSelectedIds(new Set())
-      setMessage(seriesAdmin.edit.done(result))
-      sessions.reload()
-    } catch (error) {
-      window.alert(error.message)
-    } finally {
-      setBusy(false)
-    }
+  const seriesApplied = (result) => {
+    setSeriesId(null)
+    setSelectedIds(new Set())
+    setMessage(seriesAdmin.edit.done(result))
+    sessions.reload()
   }
   const openForm = (target) => {
     setMessage('')
@@ -236,31 +226,14 @@ function SessionsView({ viewSwitch }) {
           />
         </AdminModal>
       )}
-      {seriesEdit && (
-        <AdminModal
-          label={seriesAdmin.edit.title}
-          closeLabel={classSessionAdmin.close}
-          closeOnBackdrop={false}
+      {seriesId && (
+        <SeriesDialog
+          seriesId={seriesId}
+          staffs={staffs}
+          startStep="form"
+          onApplied={seriesApplied}
           onClose={closeSeries}
-        >
-          {seriesEdit.preview ? (
-            <SeriesEditConfirm
-              series={seriesEdit.series}
-              preview={seriesEdit.preview}
-              busy={busy}
-              onConfirm={applySeries}
-              onBack={() => setSeriesEdit((current) => ({ ...current, preview: null }))}
-            />
-          ) : (
-            <SeriesEditForm
-              seriesId={seriesEdit.seriesId}
-              staffs={staffs}
-              initial={seriesEdit.body}
-              onPreview={(next) => setSeriesEdit((current) => ({ ...current, ...next }))}
-              onCancel={closeSeries}
-            />
-          )}
-        </AdminModal>
+        />
       )}
     </AdminSection>
   )

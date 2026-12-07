@@ -1,17 +1,14 @@
 import { useState } from 'react'
-import { daysOfWeek, institutionAdmin, shortDateLabel } from '../../data/attendanceAdminContent'
-import { formatTime } from '../attendance/attendanceFormat'
+import { institutionAdmin } from '../../data/attendanceAdminContent'
 import RegionTabs from './RegionTabs'
 import { ALL_REGIONS, regionLabel } from './institutionRegion'
+import { seriesDays, timeRange } from './seriesFormat'
 import './AdminForm.css'
 import './InstitutionList.css'
 
-const DAY_LABELS = Object.fromEntries(daysOfWeek.map((day) => [day.id, day.label]))
-
-// { daysOfWeek: ['MONDAY', 'WEDNESDAY'], startTime, endTime } → "월 · 수 10:00–11:00"
-function scheduleLabel(schedule) {
-  const days = schedule.daysOfWeek.map((day) => DAY_LABELS[day]).join(' · ')
-  return `${days} ${formatTime(schedule.startTime)}–${formatTime(schedule.endTime)}`
+// 정기 수업 { daysOfWeek: ['MONDAY', 'WEDNESDAY'], startTime, endTime, target } → "월 · 수 10:00–11:00 달님반"
+function seriesLabel(series) {
+  return [`${seriesDays(series.daysOfWeek)} ${timeRange(series)}`, series.target].filter(Boolean).join(' ')
 }
 
 function matches(institution, query) {
@@ -20,8 +17,9 @@ function matches(institution, query) {
 
 // 기관 표 (EMP-FR-012, EMP-SCR-006 11-18 초안). 지역 탭(EMP-FR-025)과 기관 이름·주소로 찾고, 줄마다 수업 추가·수정·삭제.
 // 순서는 서버가 준 기관 이름 가나다순. addButton(새 기관 등록)은 찾기 줄 오른쪽 끝에 둔다.
+// 정기 수업 칸은 종료일이 오늘 이후인 정기 수업(EMP-FR-024)을 한 줄씩 보여 주고, 누르면 onOpenSeries(seriesId)로 정보 모달을 연다.
 // onAddClass(institution), onEdit(institution), onDelete(institution). selectedId인 줄을 강조한다
-function InstitutionList({ institutions, selectedId, addButton, onAddClass, onEdit, onDelete }) {
+function InstitutionList({ institutions, selectedId, addButton, onAddClass, onEdit, onDelete, onOpenSeries }) {
   const [query, setQuery] = useState('')
   const [region, setRegion] = useState(ALL_REGIONS)
   const text = institutionAdmin
@@ -62,8 +60,7 @@ function InstitutionList({ institutions, selectedId, addButton, onAddClass, onEd
             <thead>
               <tr>
                 <th scope="col">{columns.name}</th>
-                <th scope="col">{columns.schedule}</th>
-                <th scope="col">{columns.next}</th>
+                <th scope="col">{columns.series}</th>
                 <th scope="col" className="institution-list__number">
                   {columns.upcoming}
                 </th>
@@ -75,8 +72,7 @@ function InstitutionList({ institutions, selectedId, addButton, onAddClass, onEd
             <tbody>
               {shown.map((institution) => {
                 const selected = institution.id === selectedId
-                const [firstSchedule, ...otherSchedules] = institution.schedules
-                const next = institution.nextClass
+                const [firstSeries, ...otherSeries] = institution.series
                 return (
                   <tr key={institution.id} className={selected ? 'institution-list__row--selected' : undefined}>
                     <td>
@@ -88,14 +84,30 @@ function InstitutionList({ institutions, selectedId, addButton, onAddClass, onEd
                       </span>
                     </td>
                     <td>
-                      {firstSchedule ? scheduleLabel(firstSchedule) : text.noSchedule}
-                      {otherSchedules.map((schedule) => (
-                        <span key={scheduleLabel(schedule)} className="institution-list__sub">
-                          {scheduleLabel(schedule)}
-                        </span>
+                      {firstSeries ? (
+                        <button
+                          type="button"
+                          className="institution-list__series"
+                          aria-label={text.seriesOpen(seriesLabel(firstSeries))}
+                          onClick={() => onOpenSeries(firstSeries.seriesId)}
+                        >
+                          {seriesLabel(firstSeries)}
+                        </button>
+                      ) : (
+                        text.noSchedule
+                      )}
+                      {otherSeries.map((series) => (
+                        <button
+                          key={series.seriesId}
+                          type="button"
+                          className="institution-list__series institution-list__sub"
+                          aria-label={text.seriesOpen(seriesLabel(series))}
+                          onClick={() => onOpenSeries(series.seriesId)}
+                        >
+                          {seriesLabel(series)}
+                        </button>
                       ))}
                     </td>
-                    <td>{next ? `${shortDateLabel(next.classDate)} ${formatTime(next.startTime)}` : text.noSchedule}</td>
                     <td className="institution-list__number">
                       {text.upcomingCount(institution.upcomingClassCount)}
                       <span className="institution-list__sub">{text.totalCount(institution.classSessionCount)}</span>
