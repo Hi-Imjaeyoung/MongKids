@@ -85,3 +85,8 @@ export function calendarStatus(day, today) {
   if (day.status === 'NOT_STARTED' && day.date > today) return workCalendarAdmin.scheduled
   return workCalendarAdmin.statuses[day.status]
 }
+
+// 직원별 주간 시간표(EMP-SCR-008)의 직원 색. 칸은 반투명으로 칠하고 테두리는 진하게 둔다
+const STAFF_COLORS = ['#3a6fd8', '#e0782f', '#2e9d6a', '#b0438f', '#8a6d1f', '#5b3a99', '#d1453b', '#1f8fa6']
+
+export const staffColor = (index) => STAFF_COLORS[index % STAFF_COLORS.length]
