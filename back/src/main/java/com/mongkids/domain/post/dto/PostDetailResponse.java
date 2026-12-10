@@ -17,15 +17,20 @@ public record PostDetailResponse(
 	int likeCount,
 	int commentCount,
 	LocalDateTime createdAt,
-	LocalDateTime updatedAt
+	LocalDateTime updatedAt,
+	ArticleNeighborResponse newer,
+	ArticleNeighborResponse older
 ) {
 
 	private static final String WITHDRAWN_AUTHOR_NAME = "탈퇴 회원";
 
 	/**
 	 * @param content 응답용으로 바꾼 본문 HTML (사진 src 채움)
+	 * @param newer 같은 분류에서 바로 더 최신 글(이전 글), 없으면 null
+	 * @param older 같은 분류에서 바로 더 오래된 글(다음 글), 없으면 null
 	 */
-	public static PostDetailResponse of(Post post, String content) {
+	public static PostDetailResponse of(Post post, String content, ArticleNeighborResponse newer,
+		ArticleNeighborResponse older) {
 		return new PostDetailResponse(
 			post.getId(),
 			post.getCategory(),
@@ -36,7 +41,9 @@ public record PostDetailResponse(
 			post.getLikeCount(),
 			post.getCommentCount(),
 			post.getCreatedAt(),
-			post.getUpdatedAt()
+			post.getUpdatedAt(),
+			newer,
+			older
 		);
 	}
 

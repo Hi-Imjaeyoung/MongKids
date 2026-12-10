@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mongkids.domain.member.entity.Member;
+import com.mongkids.domain.post.dto.ArticleNeighborResponse;
 import com.mongkids.domain.post.dto.PostCreateResponse;
 import com.mongkids.domain.post.dto.PostDetailResponse;
 import com.mongkids.domain.post.dto.PostImageUploadUrlRequest;
@@ -34,6 +35,10 @@ public class PostService {
 
 	static final int MAX_PAGE_SIZE = 100;
 	static final Sort LATEST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+	// 상세 이전·다음 글은 한 건씩만 가져온다
+	static final Pageable NEIGHBOR = PageRequest.of(0, 1);
+	// 비로그인이 볼 수 있는 분류별 최신 글 수 (FR-012, 후기와 같은 4개)
+	static final int GUEST_PREVIEW_SIZE = 4;
 
 	private final PostRepository postRepository;
 	private final ArticleWriteSupport writeSupport;
@@ -73,9 +78,29 @@ public class PostService {
 		return PageResponse.from(posts, post -> PostSummaryResponse.of(post, fileStorage::getUrl));
 	}
 
-	public PostDetailResponse getPost(Long postId) {
+	/**
+	 * 상세와 함께 같은 분류의 이전(더 최신)·다음(더 오래된) 글을 준다 (SCR-006, FR-008).
+	 * 비로그인({@code memberId == null})에게는 이웃 글이 그 분류의 최신 4개(FR-012) 밖이면 로그인 필요로 표시한다.
+	 * 상세 조회 자체는 아직 막지 않는다 (FR-012 수업 현장 적용 전).
+	 */
+	public PostDetailResponse getPost(Long postId, Long memberId) {
 		Post post = getActivePost(postId);
-		return PostDetailResponse.of(post, contentSanitizer.render(post.getContent(), fileStorage::getUrl));
+		PostCategory category = post.getCategory();
+		Post newer = first(postRepository.findNewer(category, post.getId(), NEIGHBOR));
+		Post older = first(postRepository.findOlder(category, post.getId(), NEIGHBOR));
+
+		boolean guest = memberId == null;
+		// 목록에서 이 글 앞에 있는 글 수. 더 최신 글은 하나 앞, 더 오래된 글은 하나 뒤 순서다
+		long rank = guest && (newer != null || older != null)
+			? postRepository.countNewer(category, post.getId())
+			: 0;
+		return PostDetailResponse.of(post, contentSanitizer.render(post.getContent(), fileStorage::getUrl),
+			ArticleNeighborResponse.of(newer, guest && rank - 1 >= GUEST_PREVIEW_SIZE),
+			ArticleNeighborResponse.of(older, guest && rank + 1 >= GUEST_PREVIEW_SIZE));
+	}
+
+	static <T> T first(List<T> articles) {
+		return articles.isEmpty() ? null : articles.get(0);
 	}
 
 	/**

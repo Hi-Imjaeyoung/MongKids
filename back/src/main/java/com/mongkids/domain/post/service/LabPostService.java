@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mongkids.domain.member.entity.Member;
+import com.mongkids.domain.post.dto.ArticleNeighborResponse;
 import com.mongkids.domain.post.dto.LabPostDetailResponse;
 import com.mongkids.domain.post.dto.LabPostSaveRequest;
 import com.mongkids.domain.post.dto.LabPostSummaryResponse;
@@ -82,7 +83,14 @@ public class LabPostService {
 
 	public LabPostDetailResponse getLabPost(Long labPostId) {
 		LabPost labPost = getActiveLabPost(labPostId);
-		return LabPostDetailResponse.of(labPost, contentSanitizer.render(labPost.getContent(), fileStorage::getUrl));
+		// 같은 분류의 이전(더 최신)·다음(더 오래된) 글. 연구소는 비로그인 제한이 없다 (FR-008, FR-012)
+		LabCategory category = labPost.getCategory();
+		LabPost newer = PostService.first(labPostRepository.findNewer(category, labPost.getId(),
+			PostService.NEIGHBOR));
+		LabPost older = PostService.first(labPostRepository.findOlder(category, labPost.getId(),
+			PostService.NEIGHBOR));
+		return LabPostDetailResponse.of(labPost, contentSanitizer.render(labPost.getContent(), fileStorage::getUrl),
+			ArticleNeighborResponse.of(newer, false), ArticleNeighborResponse.of(older, false));
 	}
 
 	/**

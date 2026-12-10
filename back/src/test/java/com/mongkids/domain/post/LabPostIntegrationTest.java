@@ -146,6 +146,40 @@ class LabPostIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("연구소 상세는 같은 분류의 이전·다음 글을 주고, 비로그인도 로그인 필요로 표시하지 않는다")
+	void getLabPost_neighbors() throws Exception {
+		// given: 움직임과 성장 글 6개와 다른 분류 1개
+		Cookie writer = tokenCookie(registerStaff("1"));
+		long[] ids = new long[6];
+		for (int i = 0; i < 6; i++) {
+			ids[i] = createLabPost(writer, "GROWTH", "글 " + (i + 1));
+		}
+		createLabPost(writer, "PARENT_QA", "다른 분류");
+
+		// when & then: 가장 오래된 글 바로 위 글
+		mockMvc.perform(get("/api/v1/lab-posts/{labPostId}", ids[1]))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.newer.id").value(ids[2]))
+			.andExpect(jsonPath("$.data.older.id").value(ids[0]))
+			.andExpect(jsonPath("$.data.older.title").value("글 1"))
+			.andExpect(jsonPath("$.data.older.loginRequired").value(false));
+
+		mockMvc.perform(get("/api/v1/lab-posts/{labPostId}", ids[5]))
+			.andExpect(jsonPath("$.data.newer").isEmpty());
+	}
+
+	private long createLabPost(Cookie writer, String category, String title) throws Exception {
+		String body = mockMvc.perform(post("/api/v1/lab-posts").cookie(writer)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"category": "%s", "title": "%s", "content": "<p>본문</p>"}
+					""".formatted(category, title)))
+			.andExpect(status().isCreated())
+			.andReturn().getResponse().getContentAsString();
+		return objectMapper.readTree(body).path("data").path("id").asLong();
+	}
+
+	@Test
 	@DisplayName("작성자가 연구소 글을 수정하면 분류와 제목이 바뀐다")
 	void updateLabPost() throws Exception {
 		// given

@@ -64,8 +64,8 @@ public class PostController {
 	}
 
 	@GetMapping("/{postId}")
-	public ApiResponse<PostDetailResponse> getPost(@PathVariable Long postId) {
-		return ApiResponse.success(postService.getPost(postId));
+	public ApiResponse<PostDetailResponse> getPost(@AuthenticationPrincipal Long memberId, @PathVariable Long postId) {
+		return ApiResponse.success(postService.getPost(postId, memberId));
 	}
 
 	@PutMapping("/{postId}")

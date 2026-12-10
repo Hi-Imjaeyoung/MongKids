@@ -163,6 +163,48 @@ class PostIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("상세는 같은 분류의 이전·다음 글을 주고, 비로그인에게는 최신 4개 밖 글을 로그인 필요로 표시한다")
+	void getPost_neighbors() throws Exception {
+		// given: 게시글 5개(최신순 5, 4, 3, 2, 1)와 다른 분류 1개
+		Cookie writer = tokenCookie(registerStaff("1"));
+		long[] ids = new long[5];
+		for (int i = 0; i < 5; i++) {
+			ids[i] = createPost(writer, "GENERAL", "글 " + (i + 1));
+		}
+		createPost(writer, "NEWS", "소식");
+
+		// when & then: 최신순 넷째 글(글 2). 앞은 셋째(글 3), 뒤는 다섯째(글 1)라 비로그인에게 잠김
+		mockMvc.perform(get("/api/v1/posts/{postId}", ids[1]))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.newer.id").value(ids[2]))
+			.andExpect(jsonPath("$.data.newer.title").value("글 3"))
+			.andExpect(jsonPath("$.data.newer.loginRequired").value(false))
+			.andExpect(jsonPath("$.data.older.id").value(ids[0]))
+			.andExpect(jsonPath("$.data.older.loginRequired").value(true));
+
+		mockMvc.perform(get("/api/v1/posts/{postId}", ids[1]).cookie(tokenCookie(registerMember("2"))))
+			.andExpect(jsonPath("$.data.older.loginRequired").value(false));
+
+		// 가장 최신 글은 앞 글이, 가장 오래된 글은 뒤 글이 없다
+		mockMvc.perform(get("/api/v1/posts/{postId}", ids[4]))
+			.andExpect(jsonPath("$.data.newer").isEmpty())
+			.andExpect(jsonPath("$.data.older.id").value(ids[3]));
+		mockMvc.perform(get("/api/v1/posts/{postId}", ids[0]))
+			.andExpect(jsonPath("$.data.older").isEmpty());
+	}
+
+	private long createPost(Cookie writer, String category, String title) throws Exception {
+		String body = mockMvc.perform(post("/api/v1/posts").cookie(writer)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"category": "%s", "title": "%s", "content": "<p>본문</p>"}
+					""".formatted(category, title)))
+			.andExpect(status().isCreated())
+			.andReturn().getResponse().getContentAsString();
+		return objectMapper.readTree(body).path("data").path("id").asLong();
+	}
+
+	@Test
 	@DisplayName("본문 형식이 올바르지 않으면 P004를 응답한다")
 	void createPost_invalidContent_badRequest() throws Exception {
 		mockMvc.perform(post("/api/v1/posts").cookie(tokenCookie(registerStaff("1")))

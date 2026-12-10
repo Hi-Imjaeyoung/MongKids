@@ -121,7 +121,7 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) {
 | POST | `/api/v1/posts/image-upload-urls` | 사진 업로드 URL 발급. 요청 `{files: [{contentType, size}]}` → `[{imageKey, uploadUrl}]`. 키는 `posts/` 아래 | 직원 |
 | POST | `/api/v1/posts` | 작성 `{category, title, content}` → 201 `{id}`. `content`는 본문 HTML | 직원 |
 | GET | `/api/v1/posts?category=&page=&size=` | 최신순 목록 (`PageResponse<PostSummaryResponse>`). `category` 없으면 전체, 기본 `size` 12, 최대 100 | - |
-| GET | `/api/v1/posts/{postId}` | 상세 (`content`는 사진 `src`가 채워진 HTML, `authorId` 포함) | - |
+| GET | `/api/v1/posts/{postId}` | 상세 (`content`는 사진 `src`가 채워진 HTML, `authorId` 포함). `newer`·`older`: 같은 분류에서 목록 최신순 바로 앞(더 최신)·뒤(더 오래된) 글 `{id, title, loginRequired}`, 없으면 `null`. 비로그인에게 그 분류 최신 4개(FR-012) 밖 글이면 `loginRequired: true` (#144) | - |
 | PUT | `/api/v1/posts/{postId}` | 전체 수정. 사진 목록은 새 본문에 나온 사진으로 통째로 바뀐다 | 작성자·관리자 |
 | DELETE | `/api/v1/posts/{postId}` | soft delete | 작성자·관리자 |
 
@@ -145,7 +145,7 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) {
 | POST | `/api/v1/lab-posts/image-upload-urls` | 사진 업로드 URL 발급. 요청·응답은 §7과 같고 키는 `lab/` 아래 | 직원 |
 | POST | `/api/v1/lab-posts` | 작성 `{category, title, content}` → 201 `{id}` | 직원 |
 | GET | `/api/v1/lab-posts?category=&keyword=&page=&size=` | 최신순 목록 (`PageResponse<LabPostSummaryResponse>`). `category` 없으면 전체, `keyword`는 제목 부분 일치(앞뒤 공백 무시, 본문은 검색 안 함, FR-024), 기본 `size` 12, 최대 100 | - |
-| GET | `/api/v1/lab-posts/{labPostId}` | 상세 (`content`는 사진 `src`가 채워진 HTML, `authorId` 포함) | - |
+| GET | `/api/v1/lab-posts/{labPostId}` | 상세 (`content`는 사진 `src`가 채워진 HTML, `authorId` 포함). `newer`·`older`는 수업 현장 상세와 같고 `loginRequired`는 항상 `false` (#144) | - |
 | PUT | `/api/v1/lab-posts/{labPostId}` | 전체 수정. 사진 목록은 새 본문에 나온 사진으로 통째로 바뀐다 | 작성자·관리자 |
 | DELETE | `/api/v1/lab-posts/{labPostId}` | soft delete | 작성자·관리자 |
 

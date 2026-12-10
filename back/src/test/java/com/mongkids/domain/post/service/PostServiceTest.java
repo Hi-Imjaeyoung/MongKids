@@ -228,7 +228,7 @@ class PostServiceTest {
 		given(fileStorage.getUrl("posts/a.jpg")).willReturn("https://cdn.test/posts/a.jpg");
 
 		// when & then
-		assertThat(postService.getPost(POST_ID).content()).contains("src=\"https://cdn.test/posts/a.jpg\"");
+		assertThat(postService.getPost(POST_ID, null).content()).contains("src=\"https://cdn.test/posts/a.jpg\"");
 	}
 
 	@Test
@@ -304,7 +304,7 @@ class PostServiceTest {
 		given(postRepository.findByIdAndDeletedAtIsNull(POST_ID)).willReturn(Optional.empty());
 
 		// when & then
-		assertThatThrownBy(() -> postService.getPost(POST_ID))
+		assertThatThrownBy(() -> postService.getPost(POST_ID, null))
 			.extracting("errorCode")
 			.isEqualTo(ErrorCode.POST_NOT_FOUND);
 	}
