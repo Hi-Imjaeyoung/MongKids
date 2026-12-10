@@ -39,10 +39,9 @@ export const newsDetail = {
   cardPrev: '이전 사진',
   cardNext: '다음 사진',
   cardGoTo: (index) => `${index}번째 사진 보기`,
-  // 같은 분류의 이전(더 최신)·다음(더 오래된) 글 버튼 (2026-12-10). 수업 현장·연구소 상세에서 함께 쓴다
-  newer: '이전 글',
-  older: '다음 글',
-  neighborLabel: (direction, title) => `${direction}: ${title}`,
+  // 하단 썸네일: 같은 분류에서 지금 글을 가운데에 둔 이전(더 최신)·다음(더 오래된) 글 3개 (2026-12-10). 수업 현장·연구소 공용
+  neighborHeading: '이전·다음 글',
+  neighborTags: { newer: '이전 글', current: '지금 보는 글', older: '다음 글' },
   neighborLogin: '로그인하면 더 많은 글을 볼 수 있어요.',
 }
 

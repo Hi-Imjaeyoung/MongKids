@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import CategoryChip from './CategoryChip'
 import PostCardNews from './PostCardNews'
 import PostContent from './PostContent'
-import PostNeighborNav from './PostNeighborNav'
+import PostNeighborList from './PostNeighborList'
 import { parsePhotoOnly } from './photoOnlyContent'
 import { formatDate } from './postFormat'
 import { newsDetail } from '../../data/newsContent'
@@ -11,7 +11,7 @@ import './PostDetail.css'
 
 // post: 상세 API 응답 (PostDetailResponse·LabPostDetailResponse). canEdit이면 수정·삭제 버튼을 보여 준다.
 // basePath: 목록 주소 (수업 현장 /news, 연구소 /lab). categories: 분류 목록. notice: 본문 아래 안내 문구
-// children: 본문 아래 영역 (수업 현장 댓글). member·onLoginClick: 이전·다음 글 버튼의 비로그인 로그인 안내용
+// children: 본문 아래 영역 (수업 현장 댓글). member·onLoginClick: 하단 이전·다음 글 썸네일의 비로그인 로그인 안내용
 // 본문에 글 없이 사진만 있으면 본문 대신 카드뉴스로 넘겨 본다 (SCR-006, 2026-11-05)
 function PostDetail({
   post,
@@ -64,9 +64,8 @@ function PostDetail({
         )}
       </footer>
 
-      <PostNeighborNav
-        newer={post.newer}
-        older={post.older}
+      <PostNeighborList
+        post={post}
         basePath={basePath}
         member={member}
         onLoginClick={onLoginClick}
