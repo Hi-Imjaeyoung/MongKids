@@ -2,10 +2,11 @@
 // 대상 검색어(몽키즈, 몽키즈유아체육, 운영 지역 + 유아체육·방문체육)는 초안이라 대표 확인 후 문구만 고친다.
 // index.html의 기본 title·description과 같은 값을 유지한다 (자바스크립트를 실행하지 않는 수집기는 index.html만 읽는다)
 // 설명(description)은 네이버 검색 등록 기준에 맞춰 80자 이하로 쓴다 (2026-12-10). index.html의 og:description·JSON-LD도 같은 문구
+// 기본 제목은 index.html의 <title>·og:title과 같다 (운영 지역에 동탄 추가, 2026-12-10)
 export const siteMeta = {
   name: '몽키즈유아체육',
   origin: 'https://mongkiz.com',
-  title: '몽키즈유아체육 | 용인·수원·성남 어린이집·유치원 방문 유아체육',
+  title: '몽키즈유아체육 | 용인·수원·성남·동탄 어린이집·유치원 방문 유아체육',
   description:
     '용인·수원·성남 어린이집·유치원·가정 방문 유아체육 전문 몽키즈(MONGKIZ). 정기체육, 1:1 방문체육, 특수체육, 운동회 운영.',
 }
@@ -45,7 +46,7 @@ export const pageMeta = {
     title: '강사 채용',
     description: '몽키즈 방문 유아체육 강사를 모집합니다. 지원서 양식을 내려받아 작성한 뒤 올려 주시면 지원이 끝납니다.',
   },
-  // 검색에 노출하지 않는 화면 (robots.txt에서 막음). 탭 제목만 구분한다
+  // 검색에 노출하지 않는 화면 (robots.txt에서 막고, usePageMeta에 noindex도 넘긴다). 탭 제목만 구분한다
   write: { title: '글쓰기' },
   edit: { title: '글 수정' },
   admin: { title: '관리자' },

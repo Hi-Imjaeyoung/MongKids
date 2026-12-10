@@ -17,7 +17,7 @@ const WITHDRAW_ERROR_PARAM = 'withdrawError'
 // 내 정보 (SCR-025): 정보 확인(FR-027), SNS 수신 동의 변경(FR-019), 회원 탈퇴(FR-028).
 // member: undefined면 로그인 상태 확인 중, null이면 비로그인. onMemberChange: 바뀐 내 정보를 App에 반영
 function MyInfoPage({ member, onLoginClick, onMemberChange }) {
-  usePageMeta(pageMeta.me.title)
+  usePageMeta(pageMeta.me.title, undefined, { noindex: true })
   const [searchParams, setSearchParams] = useSearchParams()
   // 실패 사유는 처음 들어왔을 때 한 번만 보여 주고 주소에서 지운다
   const [withdrawError] = useState(() => searchParams.get(WITHDRAW_ERROR_PARAM))

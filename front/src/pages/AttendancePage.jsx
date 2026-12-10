@@ -42,7 +42,7 @@ function toPosition({ latitude, longitude, accuracy }) {
 // 하루 시작은 첫 수업 기관, 하루 종료는 마지막 수업 기관 위치로 확인한다. 수업 사이 기관 이동은 확인하지 않는다.
 // member: undefined면 로그인 상태 확인 중, null이면 비로그인. 직원(STAFF·ADMIN)이 아니면 API를 부르지 않는다
 function AttendancePage({ member, onLoginClick }) {
-  usePageMeta(pageMeta.attendance.title)
+  usePageMeta(pageMeta.attendance.title, undefined, { noindex: true })
   const allowed = canUseAttendance(member)
   const { day, error, reload, setDay } = useToday(allowed)
   const { locate } = useCurrentPosition()
