@@ -247,7 +247,7 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) {
 | GET | `/api/v1/admin/consultations/new-count/stream` | 신규(`RECEIVED`) 상담 건수 실시간 구독 (SSE, `text/event-stream`). `ApiResponse` 래퍼를 쓰지 않는다 |
 | GET | `/api/v1/admin/reviews?type=&hiddenOnly=&page=&size=` | 숨긴 후기를 포함한 최신순 목록 (`PageResponse<AdminReviewResponse>`). `hiddenOnly=true`면 숨긴 것만 |
 | PUT | `/api/v1/admin/reviews/{reviewId}/hidden` | 숨김 `{hidden: true}`·다시 공개 `{hidden: false}` → `AdminReviewResponse` |
-| GET | `/api/v1/admin/members?role=&keyword=&page=&size=` | 탈퇴하지 않은 회원 최근 가입 순 목록 (`PageResponse<AdminMemberResponse>`) |
+| GET | `/api/v1/admin/members?role=&keyword=&includeNoPhone=&page=&size=` | 탈퇴하지 않은 회원 최근 가입 순 목록 (`PageResponse<AdminMemberResponse>`). 전화번호 없는 회원은 기본 제외, `includeNoPhone=true`면 함께 반환 |
 | PUT | `/api/v1/admin/members/{memberId}/role` | 직원 지정 `{role: "STAFF"}`·해제 `{role: "MEMBER"}` → `AdminMemberResponse` |
 | GET | `/api/v1/admin/review-codes?active=&page=&size=` | 후기 작성 코드 최근 발급 순 목록 (`PageResponse<ReviewCodeResponse>`). `active=true`면 사용 가능한 코드만, `false`면 끝난 코드(다 씀·만료·폐기)만, 없으면 전체 |
 | POST | `/api/v1/admin/review-codes` | 코드 발급 `{kind, maxUses?, expiresOn, memo?}` → 201 `ReviewCodeResponse` |

@@ -76,10 +76,11 @@ class AdminMemberIntegrationTest {
 	@DisplayName("회원 목록은 탈퇴 회원을 빼고 권한·이름·전화번호로 거른다")
 	void searchMembers() throws Exception {
 		// given
-		Cookie admin = tokenCookie(registerMember("admin", "대표", MemberRole.ADMIN));
-		registerMember("staff", "한도윤", MemberRole.STAFF);
-		LoginMemberResponse kim = registerMember("kim", "김지은", MemberRole.MEMBER);
-		memberRepository.findById(kim.id()).orElseThrow().registerSignUpInfo("01012345678", false);
+		LoginMemberResponse adminMember = registerMember("admin", "대표", MemberRole.ADMIN);
+		registerPhone(adminMember, "01000000000");
+		Cookie admin = tokenCookie(adminMember);
+		registerPhone(registerMember("staff", "한도윤", MemberRole.STAFF), "01099998888");
+		registerPhone(registerMember("kim", "김지은", MemberRole.MEMBER), "01012345678");
 		Member withdrawn = memberRepository.findById(registerMember("gone", "김탈퇴", MemberRole.MEMBER).id())
 			.orElseThrow();
 		withdrawn.withdraw();
@@ -100,6 +101,47 @@ class AdminMemberIntegrationTest {
 		mockMvc.perform(get(URL).param("keyword", "1234-5678").cookie(admin))
 			.andExpect(jsonPath("$.data.totalElements").value(1))
 			.andExpect(jsonPath("$.data.content[0].phone").value("01012345678"));
+	}
+
+	@Test
+	@DisplayName("전화번호 없는 회원은 기본으로 빼고, includeNoPhone=true면 권한·검색 조건과 함께 보여 준다")
+	void membersWithoutPhone_hiddenByDefault() throws Exception {
+		// given
+		LoginMemberResponse adminMember = registerMember("admin", "대표", MemberRole.ADMIN);
+		registerPhone(adminMember, "01000000000");
+		Cookie admin = tokenCookie(adminMember);
+		registerPhone(registerMember("kim", "김지은", MemberRole.MEMBER), "01012345678");
+		LoginMemberResponse noPhone = registerMember("fake", "김가짜", MemberRole.MEMBER);
+		registerPhone(registerMember("blank", "빈번호", MemberRole.STAFF), "");
+		Member withdrawn = memberRepository.findById(registerMember("gone", "김탈퇴", MemberRole.MEMBER).id())
+			.orElseThrow();
+		withdrawn.withdraw();
+
+		// when & then
+		mockMvc.perform(get(URL).cookie(admin))
+			.andExpect(jsonPath("$.data.totalElements").value(2));
+
+		mockMvc.perform(get(URL).param("includeNoPhone", "true").cookie(admin))
+			.andExpect(jsonPath("$.data.totalElements").value(4));
+
+		mockMvc.perform(get(URL).param("keyword", "김").cookie(admin))
+			.andExpect(jsonPath("$.data.totalElements").value(1))
+			.andExpect(jsonPath("$.data.content[0].name").value("김지은"));
+
+		mockMvc.perform(get(URL).param("keyword", "김").param("includeNoPhone", "true").cookie(admin))
+			.andExpect(jsonPath("$.data.totalElements").value(2));
+
+		mockMvc.perform(get(URL).param("role", "STAFF").param("includeNoPhone", "true").cookie(admin))
+			.andExpect(jsonPath("$.data.totalElements").value(1))
+			.andExpect(jsonPath("$.data.content[0].name").value("빈번호"));
+
+		// 숨겨진 회원도 함께 보기에서 직원으로 지정할 수 있다
+		mockMvc.perform(put(URL + "/{id}/role", noPhone.id()).cookie(admin)
+				.contentType(MediaType.APPLICATION_JSON).content("""
+					{"role": "STAFF"}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.role").value("STAFF"));
 	}
 
 	@Test
@@ -162,6 +204,10 @@ class AdminMemberIntegrationTest {
 
 	private Cookie tokenCookie(LoginMemberResponse member) {
 		return new Cookie(TokenCookieManager.COOKIE_NAME, jwtProvider.createToken(member.id(), member.role().name()));
+	}
+
+	private void registerPhone(LoginMemberResponse member, String phone) {
+		memberRepository.findById(member.id()).orElseThrow().registerSignUpInfo(phone, false);
 	}
 
 	private LoginMemberResponse registerMember(String providerId, String name, MemberRole role) {

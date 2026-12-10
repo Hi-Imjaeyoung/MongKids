@@ -34,9 +34,10 @@ public class AdminMemberController {
 		@AuthenticationPrincipal Long memberId,
 		@RequestParam(required = false) MemberRole role,
 		@RequestParam(required = false) String keyword,
+		@RequestParam(defaultValue = "false") boolean includeNoPhone,
 		@PageableDefault(size = 20) Pageable pageable
 	) {
-		return ApiResponse.success(memberService.getMembers(memberId, role, keyword, pageable));
+		return ApiResponse.success(memberService.getMembers(memberId, role, keyword, includeNoPhone, pageable));
 	}
 
 	@PutMapping("/{targetMemberId}/role")
