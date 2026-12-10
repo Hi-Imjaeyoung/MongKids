@@ -93,8 +93,13 @@ function WorkCalendarTab() {
     }
   }
   const unassignedDays = calendar.data?.unassigned ?? []
-  // 직원 줄이나 미정 줄이 하나라도 있으면 표를 그린다
-  const rows = calendar.data && (calendar.data.staffs.length > 0 || unassignedDays.length > 0) ? calendar.data.staffs : []
+  // 교구 대여 (EMP-FR-004·017): 직원이 없어 날짜 칸에만 센다
+  const rentalDays = calendar.data?.rentals ?? []
+  // 직원 줄이나 미정·교구 대여 줄이 하나라도 있으면 표를 그린다
+  const hasRows = Boolean(
+    calendar.data && (calendar.data.staffs.length > 0 || unassignedDays.length > 0 || rentalDays.length > 0),
+  )
+  const rows = hasRows ? calendar.data.staffs : []
 
   const move = (step) => {
     setAnchor(view === 'week' ? addDays(weekStart, step * 7) : addMonths(month, step))
@@ -147,7 +152,7 @@ function WorkCalendarTab() {
       <WorkCalendarLegend />
       <AdminQueryBody
         query={calendar}
-        items={calendar.data && (rows.length > 0 || unassignedDays.length > 0) ? [rows] : []}
+        items={hasRows ? [rows] : []}
         empty={workCalendarAdmin.empty}
       >
         {() =>
@@ -156,6 +161,7 @@ function WorkCalendarTab() {
               dates={weekDates(weekStart)}
               staffs={rows}
               unassigned={unassignedDays}
+              rentals={rentalDays}
               today={today}
               onSelect={(id, date) => setOpened({ staffId: id, date })}
               onSelectUnassigned={setUnassignedDate}
@@ -167,6 +173,7 @@ function WorkCalendarTab() {
                 month={month}
                 staffs={rows}
                 unassigned={unassignedDays}
+                rentals={rentalDays}
                 today={today}
                 onSelectDate={showWeek}
               />

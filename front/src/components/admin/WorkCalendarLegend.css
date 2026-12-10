@@ -1,3 +1,9 @@
+.work-calendar-legend__wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
 .work-calendar-legend {
   display: flex;
   flex-wrap: wrap;

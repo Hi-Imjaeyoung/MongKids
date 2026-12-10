@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { dayDetailAdmin, eventTag, longDateLabel, startMethods } from '../../data/attendanceAdminContent'
+import { dayDetailAdmin, longDateLabel, startMethods } from '../../data/attendanceAdminContent'
 import ClassStatusBadge from '../attendance/ClassStatusBadge'
 import { countInstitutions, formatClassMeta, formatClock, groupByInstitution } from '../attendance/attendanceFormat'
 import AdminBadge from './AdminBadge'
 import { formatDateTime } from './adminFormat'
 import { canRegisterDay } from './attendanceAdminFormat'
 import ClassRecordDetail from './ClassRecordDetail'
+import { ClassTypeTag } from './ClassTypeTag'
 import StartLocation from './StartLocation'
 import './AdminForm.css'
 import './ClassRecordDetail.css'
@@ -171,12 +172,10 @@ function DayDetail({ item, busy, onApprove, onReject, onRegister }) {
                 {group.classes.map((dayClass) => (
                   <span key={dayClass.id} className="admin-card__sub">
                     {formatClassMeta(dayClass)}
-                    {dayClass.classType === 'EVENT' && (
+                    {dayClass.classType && dayClass.classType !== 'REGULAR' && (
                       <>
                         {' '}
-                        <AdminBadge tone="purple" shape="tag">
-                          {eventTag}
-                        </AdminBadge>
+                        <ClassTypeTag classType={dayClass.classType} short />
                       </>
                     )}
                   </span>

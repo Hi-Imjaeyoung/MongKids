@@ -1,4 +1,4 @@
-import { longDateLabel, seriesAdmin } from '../../data/attendanceAdminContent'
+import { classSessionAdmin, classTypeOf, longDateLabel, seriesAdmin } from '../../data/attendanceAdminContent'
 import { seriesTitle } from './seriesFormat'
 import './AdminForm.css'
 import './SeriesEditConfirm.css'
@@ -8,7 +8,9 @@ import './SeriesEditConfirm.css'
 function SeriesEditConfirm({ series, preview, busy, onConfirm, onBack }) {
   const text = seriesAdmin.edit
   const title = text.confirmTitle(seriesTitle(series))
-  const staffName = preview.staffName ?? text.staffNone
+  // 교구 대여는 담당 직원이 없다 (EMP-FR-004)
+  const staffName =
+    preview.staffName ?? (classTypeOf(series.classType).noStaff ? classSessionAdmin.noStaffLabel : text.staffNone)
   const rows = [
     preview.createCount > 0 && { key: 'create', label: text.rows.create, count: preview.createCount },
     preview.deleteCount > 0 && { key: 'delete', label: text.rows.delete, count: preview.deleteCount, danger: true },

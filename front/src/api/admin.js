@@ -144,8 +144,12 @@ export function getSeriesStaffSuggestions(seriesId) {
 }
 
 // 정기 수업의 오늘 이후 미정 회차를 직원 한 명에게 배정 → AdminClassSessionResponse[]
-export function assignSeriesStaff(seriesId, staffId) {
-  return request(`/api/v1/admin/attendance/series/${seriesId}/staff`, { method: 'PUT', ...jsonBody({ staffId }) })
+// warningsAcknowledged: 배정 불가 직원을 경고 확인 뒤 배정할 때 true (시간 겹침도 허용, EMP-FR-022)
+export function assignSeriesStaff(seriesId, staffId, warningsAcknowledged = false) {
+  return request(`/api/v1/admin/attendance/series/${seriesId}/staff`, {
+    method: 'PUT',
+    ...jsonBody({ staffId, warningsAcknowledged }),
+  })
 }
 
 // 정기 수업 한 건 (EMP-FR-026 묶음 수정 초기값) → ClassSeriesResponse

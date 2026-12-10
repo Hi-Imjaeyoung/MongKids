@@ -2,6 +2,7 @@ import { shortDateLabel, workCalendarAdmin } from '../../data/attendanceAdminCon
 import { formatClock, formatTime } from '../attendance/attendanceFormat'
 import AdminBadge from './AdminBadge'
 import { calendarStatus } from './attendanceAdminFormat'
+import { ClassTypeCounts } from './ClassTypeTag'
 import WorkDayBadge from './WorkDayBadge'
 import './WorkWeekTable.css'
 
@@ -26,10 +27,16 @@ function timeText(day) {
 
 // 주간 근무 표 (EMP-SCR-006 ③). 직원 × 7일(월~일) 칸과 이번 주 합계. 칸을 누르면 onSelect(staffId, date)
 // dates: 월~일 'YYYY-MM-DD', staffs: WorkCalendarResponse.staffs, today: 오늘 날짜.
-// unassigned(WorkCalendarResponse.unassigned)가 있으면 맨 아래 "미정" 줄을 두고, 칸을 누르면 onSelectUnassigned(date) (EMP-FR-021)
-function WorkWeekTable({ dates, staffs, unassigned = [], today, onSelect, onSelectUnassigned }) {
+// unassigned(WorkCalendarResponse.unassigned)가 있으면 맨 아래 "미정" 줄을 두고, 칸을 누르면 onSelectUnassigned(date) (EMP-FR-021).
+// rentals(WorkCalendarResponse.rentals)가 있으면 "교구 대여" 줄에 날짜별 수만 보여 준다 (EMP-FR-004·017, 직원 없음)
+// 칸의 수업 수 옆에는 유형별(행사·보강·시연) 수를 태그로 붙인다
+function WorkWeekTable({ dates, staffs, unassigned = [], rentals = [], today, onSelect, onSelectUnassigned }) {
   const unassignedByDate = new Map(unassigned.map((day) => [day.date, day.classCount]))
   const unassignedTotal = dates.reduce((sum, date) => sum + (unassignedByDate.get(date) ?? 0), 0)
+  const rentalsByDate = new Map(rentals.map((day) => [day.date, day.classCount]))
+  const rentalTotal = dates.reduce((sum, date) => sum + (rentalsByDate.get(date) ?? 0), 0)
+  const columnClassOf = (date, index) =>
+    (date === today ? 'work-week-table__today-col' : index >= 5 ? 'work-week-table__weekend' : '') || undefined
   return (
     <div className="work-week-table" role="region" aria-label={workCalendarAdmin.weekListLabel} tabIndex={0}>
       <table>
@@ -72,15 +79,7 @@ function WorkWeekTable({ dates, staffs, unassigned = [], today, onSelect, onSele
                         >
                           <WorkDayBadge day={day} today={today} />
                           <span className="work-week-table__count">
-                            {workCalendarAdmin.classCount(day.classCount)}
-                            {day.eventCount > 0 && (
-                              <>
-                                {' '}
-                                <AdminBadge tone="purple" shape="tag">
-                                  {workCalendarAdmin.eventCount(day.eventCount)}
-                                </AdminBadge>
-                              </>
-                            )}
+                            {workCalendarAdmin.classCount(day.classCount)} <ClassTypeCounts day={day} />
                           </span>
                           <span className="work-week-table__sub">{timeText(day)}</span>
                           <span className="work-week-table__route">{day.institutionNames.join(' → ')}</span>
@@ -139,6 +138,36 @@ function WorkWeekTable({ dates, staffs, unassigned = [], today, onSelect, onSele
                 <div className="work-week-table__sum">
                   <span className="work-week-table__sum-main">{workCalendarAdmin.unassignedSum(unassignedTotal)}</span>
                   <span className="work-week-table__sub">{workCalendarAdmin.unassignedSub}</span>
+                </div>
+              </td>
+            </tr>
+          )}
+          {rentalTotal > 0 && (
+            <tr className="work-week-table__rental">
+              <th scope="row" className="work-week-table__staff">
+                {workCalendarAdmin.rentalRow}
+              </th>
+              {dates.map((date, index) => {
+                const count = rentalsByDate.get(date)
+                return (
+                  <td key={date} className={columnClassOf(date, index)}>
+                    {count ? (
+                      <span className="work-week-table__cell">
+                        <AdminBadge tone="dark" shape="tag">
+                          {workCalendarAdmin.rentalRow}
+                        </AdminBadge>
+                        <span className="work-week-table__count">{workCalendarAdmin.classCount(count)}</span>
+                      </span>
+                    ) : (
+                      <span className="work-week-table__cell work-week-table__cell--empty">-</span>
+                    )}
+                  </td>
+                )
+              })}
+              <td>
+                <div className="work-week-table__sum">
+                  <span className="work-week-table__sum-main">{workCalendarAdmin.rentalSum(rentalTotal)}</span>
+                  <span className="work-week-table__sub">{workCalendarAdmin.rentalSub}</span>
                 </div>
               </td>
             </tr>

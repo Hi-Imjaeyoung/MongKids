@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { getSeriesEditPreview } from '../../api/admin'
-import { classSessionAdmin, longDateLabel, seriesAdmin } from '../../data/attendanceAdminContent'
+import { classSessionAdmin, classTypeOf, longDateLabel, seriesAdmin } from '../../data/attendanceAdminContent'
 import { addDays, toIsoDate } from './attendanceAdminFormat'
 import { seriesDays, seriesTitle, timeRange } from './seriesFormat'
 import './AdminForm.css'
 
 // 정기 수업 수정 폼 (EMP-FR-026). series는 ClassSeriesResponse. 마지막 날과 담당 직원(미정 포함)을 고르고,
 // 바뀔 수업 수를 미리 받아 onPreview({ body, preview })로 넘긴다(확인 창은 부모가 연다).
-// initial이 있으면 확인 창에서 돌아왔을 때의 입력값이다
+// initial이 있으면 확인 창에서 돌아왔을 때의 입력값이다. 교구 대여는 담당 직원 칸 없이 기간만 고친다 (EMP-FR-004)
 function SeriesEditForm({ series, staffs, initial = null, onPreview, onCancel }) {
   const [form, setForm] = useState(() =>
     initial
@@ -17,6 +17,7 @@ function SeriesEditForm({ series, staffs, initial = null, onPreview, onCancel })
   const [previewing, setPreviewing] = useState(false)
   const [error, setError] = useState('')
   const text = seriesAdmin.edit
+  const noStaff = Boolean(classTypeOf(series.classType).noStaff)
   // 어제보다 앞으로는 줄일 수 없다 (서버가 한국 시간으로 다시 확인)
   const yesterday = addDays(toIsoDate(new Date()), -1)
   const minDate = series.firstDate > yesterday ? series.firstDate : yesterday
@@ -53,7 +54,7 @@ function SeriesEditForm({ series, staffs, initial = null, onPreview, onCancel })
           {longDateLabel(series.firstDate)} ~ {longDateLabel(series.lastDate)}
         </dd>
         <dt>{text.facts.staff}</dt>
-        <dd>{series.staffName ?? text.staffNone}</dd>
+        <dd>{series.staffName ?? (noStaff ? classSessionAdmin.noStaffLabel : text.staffNone)}</dd>
       </dl>
       <p className="admin-callout admin-callout--plain">{text.scope}</p>
 
@@ -73,25 +74,27 @@ function SeriesEditForm({ series, staffs, initial = null, onPreview, onCancel })
         />
         <span className="admin-form__hint">{text.lastDateHint(longDateLabel(series.maxLastDate))}</span>
       </div>
-      <div className="admin-form__field">
-        <label className="admin-form__label" htmlFor="series-staff">
-          {text.staff}
-        </label>
-        <select
-          id="series-staff"
-          className="admin-form__input"
-          value={form.staffId}
-          onChange={(event) => change({ staffId: event.target.value })}
-        >
-          <option value="">{classSessionAdmin.staffNone}</option>
-          {staffs.map((staff) => (
-            <option key={staff.id} value={staff.id}>
-              {staff.name}
-            </option>
-          ))}
-        </select>
-        <span className="admin-form__hint">{text.staffHint}</span>
-      </div>
+      {!noStaff && (
+        <div className="admin-form__field">
+          <label className="admin-form__label" htmlFor="series-staff">
+            {text.staff}
+          </label>
+          <select
+            id="series-staff"
+            className="admin-form__input"
+            value={form.staffId}
+            onChange={(event) => change({ staffId: event.target.value })}
+          >
+            <option value="">{classSessionAdmin.staffNone}</option>
+            {staffs.map((staff) => (
+              <option key={staff.id} value={staff.id}>
+                {staff.name}
+              </option>
+            ))}
+          </select>
+          <span className="admin-form__hint">{text.staffHint}</span>
+        </div>
+      )}
       {error && (
         <p className="admin-form__error" role="alert">
           {error}

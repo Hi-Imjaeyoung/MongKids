@@ -1,16 +1,18 @@
 import { longDateLabel, workCalendarAdmin } from '../../data/attendanceAdminContent'
 import AdminBadge from './AdminBadge'
 import { calendarStatus } from './attendanceAdminFormat'
+import { ClassTypeCounts } from './ClassTypeTag'
 import WorkDayBadge from './WorkDayBadge'
 import './WorkMonthCalendar.css'
 
 // 월간 근무 달력 (EMP-SCR-006 ⑤). 월요일부터 7일씩 그 달이 든 주를 모두 보여 주고, 다른 달 날짜는 흐리게 숫자만.
 // 날짜마다 그날 수업이 있는 직원의 상태·수업 수. 날짜를 누르면 onSelectDate(date)로 그 주 주간 보기
 // weeks: [['YYYY-MM-DD' × 7]], month: 그 달 1일, staffs: WorkCalendarResponse.staffs.
-// unassigned가 있으면 날짜마다 "미정 N개" 줄을 더한다 (EMP-FR-021)
-function WorkMonthCalendar({ weeks, month, staffs, unassigned = [], today, onSelectDate }) {
+// unassigned가 있으면 날짜마다 "미정 N개" 줄을, rentals가 있으면 "교구 대여 N개" 줄을 더한다 (EMP-FR-021, EMP-FR-017)
+function WorkMonthCalendar({ weeks, month, staffs, unassigned = [], rentals = [], today, onSelectDate }) {
   const monthKey = month.slice(0, 7)
   const unassignedByDate = new Map(unassigned.map((day) => [day.date, day.classCount]))
+  const rentalsByDate = new Map(rentals.map((day) => [day.date, day.classCount]))
   const linesByDate = new Map()
   staffs.forEach((staff) => {
     staff.days.forEach((day) => {
@@ -68,17 +70,23 @@ function WorkMonthCalendar({ weeks, month, staffs, unassigned = [], today, onSel
                       <span className="work-month-calendar__count">
                         {workCalendarAdmin.monthCount(line.day.classCount)}
                       </span>
-                      {line.day.eventCount > 0 && (
-                        <AdminBadge tone="purple" shape="tag">
-                          {workCalendarAdmin.eventCount(line.day.eventCount)}
-                        </AdminBadge>
-                      )}
+                      <ClassTypeCounts day={line.day} />
                     </span>
                   ))}
                   {unassignedCount && (
                     <span className="work-month-calendar__line">
                       <AdminBadge tone={date < today ? 'red' : 'yellow'}>{workCalendarAdmin.unassignedRow}</AdminBadge>
                       <span className="work-month-calendar__count">{workCalendarAdmin.monthCount(unassignedCount)}</span>
+                    </span>
+                  )}
+                  {rentalsByDate.get(date) && (
+                    <span className="work-month-calendar__line">
+                      <AdminBadge tone="dark" shape="tag">
+                        {workCalendarAdmin.rentalRow}
+                      </AdminBadge>
+                      <span className="work-month-calendar__count">
+                        {workCalendarAdmin.monthCount(rentalsByDate.get(date))}
+                      </span>
                     </span>
                   )}
                 </button>

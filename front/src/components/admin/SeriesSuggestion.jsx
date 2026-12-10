@@ -16,20 +16,72 @@ function NeighborLine({ position, neighbors, total }) {
   ))
 }
 
-// 정기 수업 담당 직원 추천 패널 (EMP-SCR-007, EMP-FR-022). suggestion은 SeriesStaffSuggestionResponse.
-// 추천 직원을 순위대로 고르기(기본 1순위)로 보여 주고, 위쪽 배정 버튼 onAssign(staffId, name)으로 바로 배정한다.
-// 배정할 수 없는 직원은 사유·날짜와 함께 따로 보여 준다
+// 배정 불가 사유 목록 (시간 겹침·이동 시간 부족·하루 시작 잠금, 회수·날짜)
+function ReasonLines({ reasons }) {
+  const text = seriesAdmin
+  return reasons.map((reason) => {
+    const { labels, rest } = reasonDates(reason.dates)
+    return (
+      <span key={reason.type} className="series-suggestion__reason">
+        <strong className="series-suggestion__why">{text.reasons[reason.type](reason)}</strong>
+        <span className="series-suggestion__line">
+          {text.dates(labels, rest)} · {text.reasonDetail[reason.type](reason, timeRange(reason))}
+        </span>
+      </span>
+    )
+  })
+}
+
+// 하루 시작 기록이 있으면 경고를 확인해도 배정할 수 없다 (서버도 거절)
+const isLocked = (staff) => staff.reasons.some((reason) => reason.type === 'DAY_LOCKED')
+
+// 정기 수업 담당 직원 추천 (EMP-SCR-007, EMP-FR-022). suggestion은 SeriesStaffSuggestionResponse. 모달 안에 들어간다.
+// 추천 직원을 순위대로 고르기(기본 1순위)로 보여 주고, 위쪽 배정 버튼 onAssign(staffId, name, warningsAcknowledged)로 배정한다.
+// 배정 불가 직원도 사유를 경고로 보여 주고 고를 수 있으며, 고르면 경고를 다시 보여 주는 확인 단계를 거친다(사용자 결정 2026-12-07)
 function SeriesSuggestion({ suggestion, busy, onAssign }) {
   const { series, candidates, unavailable } = suggestion
   const [staffId, setStaffId] = useState(candidates[0]?.staffId ?? null)
+  const [confirming, setConfirming] = useState(false)
   const text = seriesAdmin
   const title = seriesTitle(series)
   const total = series.unassignedCount
   const picked = candidates.find((candidate) => candidate.staffId === staffId)
+  const warned = unavailable.find((staff) => staff.staffId === staffId)
 
   const submit = (event) => {
     event.preventDefault()
-    if (picked) onAssign(picked.staffId, picked.staffName)
+    if (picked) onAssign(picked.staffId, picked.staffName, false)
+    else if (warned) setConfirming(true)
+  }
+
+  if (confirming && warned) {
+    return (
+      <div className="series-suggestion" role="group" aria-label={text.warning.title(warned.staffName)}>
+        <h2 className="series-suggestion__title">{text.warning.title(warned.staffName)}</h2>
+        <p className="admin-callout admin-callout--warn">{text.warning.lead(title, total)}</p>
+        <div className="series-suggestion__unavailable">
+          <ReasonLines reasons={warned.reasons} />
+        </div>
+        <p className="admin-form__hint">{text.warning.note}</p>
+        <div className="admin-form__actions">
+          <button
+            type="button"
+            className="admin-form__button admin-form__button--ghost"
+            onClick={() => setConfirming(false)}
+          >
+            {text.warning.back}
+          </button>
+          <button
+            type="button"
+            className="admin-form__button admin-form__button--danger"
+            disabled={busy}
+            onClick={() => onAssign(warned.staffId, warned.staffName, true)}
+          >
+            {text.warning.submit(warned.staffName, total)}
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -55,10 +107,10 @@ function SeriesSuggestion({ suggestion, busy, onAssign }) {
         <strong>{text.ruleTitle}</strong> {text.rule}
       </p>
       {/* 11-26 초안 수정: 배정 버튼을 추천 목록 위에 둔다 */}
-      {picked && (
+      {(picked || warned) && (
         <div className="series-suggestion__actions">
           <button type="submit" className="admin-form__button admin-form__button--dark" disabled={busy}>
-            {text.submit(picked.staffName, total)}
+            {picked ? text.submit(picked.staffName, total) : text.submitWarned(warned.staffName, total)}
           </button>
         </div>
       )}
@@ -103,29 +155,41 @@ function SeriesSuggestion({ suggestion, busy, onAssign }) {
       )}
 
       {unavailable.length > 0 && (
-        <section className="series-suggestion__group" aria-labelledby="series-unavailable-title">
-          <h3 id="series-unavailable-title" className="admin-form__label">
-            {text.unavailableTitle(unavailable.length)}
-          </h3>
+        <fieldset className="series-suggestion__group">
+          <legend className="admin-form__label">{text.unavailableTitle(unavailable.length)}</legend>
+          <p className="admin-form__hint">{text.unavailableHint}</p>
           <ul className="series-suggestion__list">
-            {unavailable.map((staff) => (
-              <li key={staff.staffId} className="series-suggestion__unavailable">
-                <span className="series-suggestion__unavailable-name">{staff.staffName}</span>
-                {staff.reasons.map((reason) => {
-                  const { labels, rest } = reasonDates(reason.dates)
-                  return (
-                    <span key={reason.type} className="series-suggestion__reason">
-                      <strong className="series-suggestion__why">{text.reasons[reason.type](reason)}</strong>
-                      <span className="series-suggestion__line">
-                        {text.dates(labels, rest)} · {text.reasonDetail[reason.type](reason, timeRange(reason))}
-                      </span>
+            {unavailable.map((staff) => {
+              const checked = staff.staffId === staffId
+              const locked = isLocked(staff)
+              return (
+                <li key={staff.staffId}>
+                  <label
+                    className={`series-suggestion__option series-suggestion__option--warn ${
+                      checked ? 'series-suggestion__option--on' : ''
+                    } ${locked ? 'series-suggestion__option--disabled' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="series-staff"
+                      className="series-suggestion__radio"
+                      checked={checked}
+                      disabled={locked}
+                      onChange={() => setStaffId(staff.staffId)}
+                    />
+                    <span className="series-suggestion__rank series-suggestion__rank--warn" aria-hidden="true">
+                      !
                     </span>
-                  )
-                })}
-              </li>
-            ))}
+                    <span className="series-suggestion__body">
+                      <span className="series-suggestion__name">{staff.staffName}</span>
+                      <ReasonLines reasons={staff.reasons} />
+                    </span>
+                  </label>
+                </li>
+              )
+            })}
           </ul>
-        </section>
+        </fieldset>
       )}
 
       <p className="admin-form__hint">{text.travelNote}</p>
