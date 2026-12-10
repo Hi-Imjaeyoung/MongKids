@@ -1,35 +1,28 @@
+/* 몽키즈 연구소 소개 히어로(LabHero.css)와 같은 크기·여백 (SCR-006, 2026-12-10) */
 .news-hero {
   background: var(--cream);
 }
 
 .news-hero__inner {
   padding-top: 64px;
-  padding-bottom: 64px;
-  text-align: center;
+  padding-bottom: 72px;
   word-break: keep-all;
 }
 
 .news-hero__eyebrow {
-  display: inline-flex;
-  margin: 0 0 16px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--yellow);
-  font-size: 14px;
-  font-weight: 800;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--blue-text);
 }
 
 .news-hero__title {
-  margin: 0;
+  margin: 12px 0 0;
   font-size: 44px;
   font-weight: 800;
   line-height: 1.25;
   letter-spacing: -0.5px;
-}
-
-.news-hero__highlight {
-  font-style: normal;
-  color: var(--blue);
 }
 
 .news-hero__description {
@@ -40,15 +33,22 @@
 
 @media (max-width: 768px) {
   .news-hero__inner {
-    padding-top: 40px;
-    padding-bottom: 40px;
+    padding-top: 36px;
+    padding-bottom: 32px;
+  }
+
+  .news-hero__eyebrow {
+    font-size: 13px;
   }
 
   .news-hero__title {
+    margin-top: 10px;
     font-size: 28px;
+    line-height: 1.35;
   }
 
   .news-hero__description {
+    margin-top: 12px;
     font-size: 15px;
   }
 }
