@@ -46,8 +46,8 @@ export function changeReviewHidden(reviewId, hidden) {
 }
 
 // 회원·직원 권한 (FR-022). keyword는 이름 또는 전화번호
-export function getMembers({ role, keyword, page = 0, size = 20 } = {}) {
-  return request(`/api/v1/admin/members?${query({ role, keyword, page, size })}`)
+export function getMembers({ role, keyword, includeNoPhone = false, page = 0, size = 20 } = {}) {
+  return request(`/api/v1/admin/members?${query({ role, keyword, includeNoPhone, page, size })}`)
 }
 
 // role: 'STAFF'(지정) | 'MEMBER'(해제)

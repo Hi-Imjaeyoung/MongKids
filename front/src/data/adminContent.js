@@ -166,6 +166,7 @@ export const memberAdmin = {
   listLabel: '회원 목록',
   columns: { name: '이름', phone: '전화번호', provider: '가입 경로', createdAt: '가입일', role: '권한' },
   empty: '조건에 맞는 회원이 없어요.',
+  includeNoPhone: '전화번호 없는 회원도 보기',
   grant: '직원으로 지정',
   revoke: '직원 해제',
   grantConfirm: (name) => `${name} 님을 직원으로 지정할까요?\n수업 현장·연구소 게시물을 쓰고 자기 글을 수정·삭제할 수 있게 됩니다.`,
