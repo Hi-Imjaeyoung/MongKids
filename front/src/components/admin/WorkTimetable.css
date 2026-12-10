@@ -112,14 +112,6 @@
   color: var(--text-sub);
 }
 
-.work-timetable__who {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  color: var(--text-sub);
-}
-
 /* 유형 태그 (정기 수업 제외, EMP-FR-004) */
 .work-timetable__type {
   padding: 0 4px;

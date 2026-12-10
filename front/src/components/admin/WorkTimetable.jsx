@@ -19,36 +19,52 @@ function hourRange(classes) {
   return { from: Math.min(from, DEFAULT_RANGE.from), to: Math.max(to, DEFAULT_RANGE.to) }
 }
 
-// 시간이 겹치는 수업은 나란히 둔다: 앞에서부터 비어 있는 칸(lane)에 넣고, 겹치는 묶음의 칸 수로 폭을 나눈다
-function layOut(entries) {
+// 시간이 겹치는 수업을 묶는다(사슬로 이어 겹치는 것도 한 묶음). 묶음 안에서는 시작 순서대로 위아래로 쌓는다
+function clusterOf(entries) {
   const sorted = [...entries].sort((a, b) => a.start - b.start || a.end - b.end)
-  const placed = []
-  let group = []
-  let groupEnd = -1
-  const closeGroup = () => {
-    const lanes = Math.max(...group.map((item) => item.lane)) + 1
-    group.forEach((item) => placed.push({ ...item, lanes }))
-    group = []
-  }
+  const clusters = []
   sorted.forEach((entry) => {
-    if (group.length > 0 && entry.start >= groupEnd) closeGroup()
-    const laneEnds = []
-    group.forEach((item) => {
-      laneEnds[item.lane] = Math.max(laneEnds[item.lane] ?? 0, item.end)
-    })
-    let lane = laneEnds.findIndex((laneEnd) => laneEnd <= entry.start)
-    if (lane === -1) lane = laneEnds.length
-    group.push({ ...entry, lane })
-    groupEnd = Math.max(groupEnd, entry.end)
+    const last = clusters[clusters.length - 1]
+    if (last && entry.start < last.end) {
+      last.items.push(entry)
+      last.end = Math.max(last.end, entry.end)
+    } else {
+      clusters.push({ start: entry.start, end: entry.end, items: [entry] })
+    }
   })
-  if (group.length > 0) closeGroup()
-  return placed
+  return clusters
+}
+
+// 시간 줄마다 높이: 그 시간에 걸친 묶음의 수업 수만큼 늘린다(사용자 결정 2026-12-10, 겹친 시간 줄을 늘려 쌓기).
+// 돌려주는 y(분)는 하루 시작부터의 세로 위치(px)
+function buildScale(range, clustersByDate) {
+  const factors = []
+  for (let hour = range.from; hour < range.to; hour += 1) {
+    const rowStart = hour * 60
+    const rowEnd = rowStart + 60
+    let factor = 1
+    clustersByDate.forEach((clusters) => {
+      clusters.forEach((cluster) => {
+        if (cluster.start < rowEnd && cluster.end > rowStart) factor = Math.max(factor, cluster.items.length)
+      })
+    })
+    factors.push(factor)
+  }
+  const tops = [0]
+  factors.forEach((factor, index) => tops.push(tops[index] + factor * HOUR_HEIGHT))
+  const y = (minutes) => {
+    const index = Math.min(Math.max(Math.floor(minutes / 60) - range.from, 0), factors.length - 1)
+    const within = minutes - (range.from + index) * 60
+    return tops[index] + (within / 60) * factors[index] * HOUR_HEIGHT
+  }
+  return { tops, height: tops[tops.length - 1], y }
 }
 
 // 직원별 주간 시간표 (EMP-SCR-008, EMP-FR-017, 사용자 결정 2026-12-10).
 // 그 주 수업이 있는 직원 모두를 요일(월~일) × 시간 격자에 직원별 반투명 색으로 함께 보여 주고,
-// 위쪽 체크를 끄면 그 직원 수업을 뺀다. 칸에는 기관·대상(반)·직원과 유형 태그(정기 제외), 시각 글자는 넣지 않는다.
-// 같은 시간 수업은 나란히 둔다. 수업을 누르면 onSelect(staffId, date)로 그날 하루 근무 상세.
+// 위쪽 체크를 끄면 그 직원 수업을 뺀다. 칸에는 기관·대상(반)과 유형 태그(정기 제외)만 두고,
+// 직원은 색으로 구분해 이름을, 시각은 칸 위치로 보여 주므로 글자를 넣지 않는다(사용자 결정 2026-12-10).
+// 시간이 겹치는 수업은 폭 전체를 쓰고 그 시간 줄을 늘려 위아래로 쌓는다(정확한 시각은 툴팁). 수업을 누르면 onSelect(staffId, date)로 그날 하루 근무 상세.
 // staffs: WorkCalendarResponse.staffs, colorOf(staffId): 직원 색, hiddenIds: 체크를 끈 직원 id Set, onToggle(staffId)
 function WorkTimetable({ dates, staffs, colorOf, hiddenIds, today, onToggle, onSelect }) {
   const text = workCalendarAdmin.timetable
@@ -68,7 +84,9 @@ function WorkTimetable({ dates, staffs, colorOf, hiddenIds, today, onToggle, onS
   const visible = (entry) => !hiddenIds.has(entry.staff.staffId)
   const range = hourRange([...entriesByDate.values()].flat().map((entry) => entry.dayClass))
   const hours = Array.from({ length: range.to - range.from }, (_, index) => range.from + index)
-  const height = hours.length * HOUR_HEIGHT
+  const clustersByDate = new Map(dates.map((date) => [date, clusterOf(entriesByDate.get(date).filter(visible))]))
+  const scale = buildScale(range, clustersByDate)
+  const { height } = scale
 
   return (
     <>
@@ -107,7 +125,7 @@ function WorkTimetable({ dates, staffs, colorOf, hiddenIds, today, onToggle, onS
 
           <div className="work-timetable__hours" style={{ height }}>
             {hours.map((hour) => (
-              <span key={hour} className="work-timetable__hour" style={{ top: (hour - range.from) * HOUR_HEIGHT }}>
+              <span key={hour} className="work-timetable__hour" style={{ top: scale.tops[hour - range.from] }}>
                 {text.hour(hour)}
               </span>
             ))}
@@ -121,9 +139,13 @@ function WorkTimetable({ dates, staffs, colorOf, hiddenIds, today, onToggle, onS
             return (
               <div key={date} className={columnClass.filter(Boolean).join(' ')} style={{ height }}>
                 {hours.map((hour) => (
-                  <span key={hour} className="work-timetable__line" style={{ top: (hour - range.from) * HOUR_HEIGHT }} />
+                  <span key={hour} className="work-timetable__line" style={{ top: scale.tops[hour - range.from] }} />
                 ))}
-                {layOut(entriesByDate.get(date).filter(visible)).map(({ staff, dayClass, start, end, lane, lanes }) => {
+                {clustersByDate.get(date).flatMap((cluster) => {
+                  const top = scale.y(cluster.start)
+                  const slot = (scale.y(cluster.end) - top) / cluster.items.length
+                  return cluster.items.map((entry, index) => ({ ...entry, top: top + index * slot, slot }))
+                }).map(({ staff, dayClass, top, slot }) => {
                   const type = classTypeOf(dayClass.classType)
                   const time = `${formatTime(dayClass.startTime)} – ${formatTime(dayClass.endTime)}`
                   return (
@@ -133,10 +155,10 @@ function WorkTimetable({ dates, staffs, colorOf, hiddenIds, today, onToggle, onS
                       className="work-timetable__class"
                       style={{
                         '--staff-color': colorOf(staff.staffId),
-                        top: ((start - range.from * 60) / 60) * HOUR_HEIGHT,
-                        height: Math.max(((end - start) / 60) * HOUR_HEIGHT, 22),
-                        left: `calc(${(lane / lanes) * 100}% + 2px)`,
-                        width: `calc(${100 / lanes}% - 4px)`,
+                        top: top + 1,
+                        height: Math.max(slot - 2, 22),
+                        left: 2,
+                        right: 2,
                       }}
                       title={time}
                       aria-label={text.classLabel(
@@ -150,10 +172,7 @@ function WorkTimetable({ dates, staffs, colorOf, hiddenIds, today, onToggle, onS
                     >
                       <strong className="work-timetable__place">{dayClass.institutionName}</strong>
                       {dayClass.target && <span className="work-timetable__target">{dayClass.target}</span>}
-                      <span className="work-timetable__who">
-                        {staff.staffName}
-                        {type.tone && <span className="work-timetable__type">{type.tag}</span>}
-                      </span>
+                      {type.tone && <span className="work-timetable__type">{type.tag}</span>}
                     </button>
                   )
                 })}
