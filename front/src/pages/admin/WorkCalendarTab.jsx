@@ -20,6 +20,7 @@ import WorkCalendarLegend from '../../components/admin/WorkCalendarLegend'
 import WorkCalendarNav from '../../components/admin/WorkCalendarNav'
 import WorkCalendarTotals from '../../components/admin/WorkCalendarTotals'
 import WorkMonthCalendar from '../../components/admin/WorkMonthCalendar'
+import WorkTimetable from '../../components/admin/WorkTimetable'
 import WorkWeekTable from '../../components/admin/WorkWeekTable'
 import {
   addDays,
@@ -49,8 +50,17 @@ function monthWeeks(month) {
   return weeks
 }
 
+// 직원별 시간표 본문 (EMP-SCR-008): 직원을 고르기 전 안내, 불러오는 중·오류, 시간 격자
+function TimetableBody({ query, needsStaff, dates, today, onSelect }) {
+  if (needsStaff) return <AdminNotice inline message={workCalendarAdmin.timetable.chooseStaff} />
+  if (query.error && !query.loading) return <AdminNotice inline error message={query.error.message} />
+  if (!query.data || query.loading) return <AdminNotice inline message={adminPage.loading} />
+  return <WorkTimetable dates={dates} staff={query.data.staffs[0] ?? null} today={today} onSelect={onSelect} />
+}
+
 // 근무 캘린더 (EMP-SCR-006 ③⑤, EMP-FR-017). 주간 표(직원 × 7일)와 월간 달력·직원별 합계. 근무 시간은 계산하지 않는다.
-// 주간 칸을 누르면 하루 근무 상세(④) 모달에서 승인·반려·직접 등록하고, 월간 날짜를 누르면 그 주 주간 보기로 간다
+// 주간 칸을 누르면 하루 근무 상세(④) 모달에서 승인·반려·직접 등록하고, 월간 날짜를 누르면 그 주 주간 보기로 간다.
+// "직원별 시간표"(EMP-SCR-008)는 직원 한 명의 그 주를 요일 × 시간 격자로 보여 주고, 수업을 누르면 하루 근무 상세를 연다
 function WorkCalendarTab() {
   const today = toIsoDate(new Date())
   const { staffs } = useAttendanceOptions()
@@ -60,8 +70,11 @@ function WorkCalendarTab() {
   const [staffId, setStaffId] = useState(null)
   const weekStart = startOfWeek(anchor)
   const month = startOfMonth(anchor)
-  const period = view === 'week' ? { from: weekStart, to: addDays(weekStart, 6) } : { from: month, to: endOfMonth(month) }
-  const calendar = useAdminQuery(getWorkCalendar, { ...period, staffId })
+  const weekly = view !== 'month'
+  const period = weekly ? { from: weekStart, to: addDays(weekStart, 6) } : { from: month, to: endOfMonth(month) }
+  // 직원별 시간표는 직원을 골라야 불러온다
+  const needsStaff = view === 'timetable' && staffId === null
+  const calendar = useAdminQuery(getWorkCalendar, needsStaff ? null : { ...period, staffId })
 
   // opened: 상세를 연 칸 { staffId, date }. registering: 직접 등록할 'start' | 'end'
   const [opened, setOpened] = useState(null)
@@ -102,13 +115,13 @@ function WorkCalendarTab() {
   const rows = hasRows ? calendar.data.staffs : []
 
   const move = (step) => {
-    setAnchor(view === 'week' ? addDays(weekStart, step * 7) : addMonths(month, step))
+    setAnchor(weekly ? addDays(weekStart, step * 7) : addMonths(month, step))
   }
 
   const changeView = (next) => {
     setView(next)
     // 이번 달을 보다가 주로 바꾸면 오늘이 든 주, 다른 달이면 그 달 첫 주
-    if (next === 'week' && month === startOfMonth(today)) setAnchor(today)
+    if (next !== 'month' && view === 'month' && month === startOfMonth(today)) setAnchor(today)
   }
 
   const showWeek = (date) => {
@@ -130,7 +143,7 @@ function WorkCalendarTab() {
     }
   }
 
-  const label = view === 'week' ? workCalendarAdmin.weekRange(period.from, period.to) : workCalendarAdmin.monthLabel(month)
+  const label = weekly ? workCalendarAdmin.weekRange(period.from, period.to) : workCalendarAdmin.monthLabel(month)
 
   return (
     <AdminSection
@@ -150,38 +163,48 @@ function WorkCalendarTab() {
       }
     >
       <WorkCalendarLegend />
-      <AdminQueryBody
-        query={calendar}
-        items={hasRows ? [rows] : []}
-        empty={workCalendarAdmin.empty}
-      >
-        {() =>
-          view === 'week' ? (
-            <WorkWeekTable
-              dates={weekDates(weekStart)}
-              staffs={rows}
-              unassigned={unassignedDays}
-              rentals={rentalDays}
-              today={today}
-              onSelect={(id, date) => setOpened({ staffId: id, date })}
-              onSelectUnassigned={setUnassignedDate}
-            />
-          ) : (
-            <>
-              <WorkMonthCalendar
-                weeks={monthWeeks(month)}
-                month={month}
+      {view === 'timetable' ? (
+        <TimetableBody
+          query={calendar}
+          needsStaff={needsStaff}
+          dates={weekDates(weekStart)}
+          today={today}
+          onSelect={(date) => setOpened({ staffId, date })}
+        />
+      ) : (
+        <AdminQueryBody
+          query={calendar}
+          items={hasRows ? [rows] : []}
+          empty={workCalendarAdmin.empty}
+        >
+          {() =>
+            view === 'week' ? (
+              <WorkWeekTable
+                dates={weekDates(weekStart)}
                 staffs={rows}
                 unassigned={unassignedDays}
                 rentals={rentalDays}
                 today={today}
-                onSelectDate={showWeek}
+                onSelect={(id, date) => setOpened({ staffId: id, date })}
+                onSelectUnassigned={setUnassignedDate}
               />
-              <WorkCalendarTotals title={workCalendarAdmin.totalsTitle(month)} staffs={rows} />
-            </>
-          )
-        }
-      </AdminQueryBody>
+            ) : (
+              <>
+                <WorkMonthCalendar
+                  weeks={monthWeeks(month)}
+                  month={month}
+                  staffs={rows}
+                  unassigned={unassignedDays}
+                  rentals={rentalDays}
+                  today={today}
+                  onSelectDate={showWeek}
+                />
+                <WorkCalendarTotals title={workCalendarAdmin.totalsTitle(month)} staffs={rows} />
+              </>
+            )
+          }
+        </AdminQueryBody>
+      )}
       <WorkCalendarFootnotes notes={workCalendarAdmin.footnotes[view]} />
       {opened && !registering && (
         <AdminModal label={workCalendarAdmin.detailLabel} closeLabel={workCalendarAdmin.close} onClose={closeDetail}>

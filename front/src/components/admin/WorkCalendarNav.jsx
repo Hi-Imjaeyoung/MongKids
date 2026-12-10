@@ -11,8 +11,9 @@ function Chevron({ direction }) {
   )
 }
 
-// 근무 캘린더 도구 줄: 주/월 전환, 이전·다음·이번 주(달), 직원 필터.
-// view: 'week' | 'month', label: 지금 보는 기간 이름. onMove(-1 | 1), onCurrent(), onViewChange(view), onStaffChange(staffId | null)
+// 근무 캘린더 도구 줄: 주/월/직원별 시간표 전환, 이전·다음·이번 주(달), 직원 필터.
+// 직원별 시간표(EMP-SCR-008)는 직원 한 명을 골라야 해서 "전체 직원" 대신 "직원 선택"을 둔다.
+// view: 'week' | 'month' | 'timetable', label: 지금 보는 기간 이름. onMove(-1 | 1), onCurrent(), onViewChange(view), onStaffChange(staffId | null)
 function WorkCalendarNav({ view, label, staffs, staffId, onViewChange, onMove, onCurrent, onStaffChange }) {
   return (
     <div className="work-calendar-nav">
@@ -53,7 +54,9 @@ function WorkCalendarNav({ view, label, staffs, staffId, onViewChange, onMove, o
           value={staffId ?? ''}
           onChange={(event) => onStaffChange(event.target.value ? Number(event.target.value) : null)}
         >
-          <option value="">{classFilters.allStaff}</option>
+          <option value="">
+            {view === 'timetable' ? workCalendarAdmin.timetable.staffPlaceholder : classFilters.allStaff}
+          </option>
           {staffs.map((staff) => (
             <option key={staff.id} value={staff.id}>
               {staff.name}
