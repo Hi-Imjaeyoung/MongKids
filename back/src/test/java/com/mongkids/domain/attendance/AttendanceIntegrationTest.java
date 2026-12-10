@@ -1,6 +1,7 @@
 package com.mongkids.domain.attendance;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.BDDMockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -904,6 +905,39 @@ class AttendanceIntegrationTest {
 			.andExpect(jsonPath("$.data.unassigned.length()").value(0))
 			.andExpect(jsonPath("$.data.rentals[0].date").value(TODAY.toString()))
 			.andExpect(jsonPath("$.data.rentals[0].classCount").value(1));
+	}
+
+	@Test
+	@DisplayName("직원별 주간 시간표: 직원을 고르면 그 직원 하루 칸만, 칸마다 수업 시간순으로 기관·대상·시작·종료 시각·유형을 준다")
+	void calendarStaffTimetable() throws Exception {
+		// given
+		LoginMemberResponse staff = register("1", MemberRole.STAFF);
+		LoginMemberResponse other = register("2", MemberRole.STAFF);
+		Cookie admin = tokenCookie(register("9", MemberRole.ADMIN));
+		session(staff, lastInstitution, TODAY, 14);
+		session(staff, institution, TODAY, 9);
+		createTyped(admin, staff.id(), "11:00", "11:50", "MAKEUP").andExpect(status().isCreated());
+		session(staff, institution, TODAY.plusDays(2), 10);
+		session(other, institution, TODAY, 9);
+		createTyped(admin, null, "13:00", "13:50", "RENTAL").andExpect(status().isCreated());
+
+		// when / then
+		mockMvc.perform(calendar(admin, TODAY, TODAY.plusDays(6)).param("staffId", staff.id().toString()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.staffs.length()").value(1))
+			.andExpect(jsonPath("$.data.staffs[0].staffId").value(staff.id()))
+			.andExpect(jsonPath("$.data.staffs[0].days.length()").value(2))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].classes.length()").value(3))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].classes[0].startTime").value(startsWith("09:00")))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].classes[0].endTime").value(startsWith("10:00")))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].classes[0].institutionName").value(institution.getName()))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].classes[0].target").value("햇살반"))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].classes[0].classType").value("REGULAR"))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].classes[1].classType").value("MAKEUP"))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].classes[2].institutionName").value("별빛유치원"))
+			.andExpect(jsonPath("$.data.staffs[0].days[1].date").value(TODAY.plusDays(2).toString()))
+			.andExpect(jsonPath("$.data.unassigned.length()").value(0))
+			.andExpect(jsonPath("$.data.rentals.length()").value(0));
 	}
 
 	private ResultActions createTyped(Cookie cookie, Long staffId, String startTime, String endTime, String classType)

@@ -54,7 +54,7 @@ public record WorkCalendarResponse(
 
 	/**
 	 * 캘린더 칸 하나. {@code legacy}면 하루 단위 적용 전 날짜라 상태·시작·종료 대신 수업 단위 기록으로 집계한다.
-	 * {@code institutionNames}는 그날 수업한 기관을 수업 순서대로 한 번씩 담는다.
+	 * {@code institutionNames}는 그날 수업한 기관을 수업 순서대로 한 번씩 담고, {@code classes}는 그날 수업을 시간순으로 담는다.
 	 */
 	public record CalendarDayResponse(
 		LocalDate date,
@@ -68,7 +68,9 @@ public record WorkCalendarResponse(
 		LocalTime firstClassTime,
 		CalendarCheckResponse start,
 		CalendarCheckResponse end,
-		List<String> institutionNames
+		List<String> institutionNames,
+		// 그날 수업 시간순 (직원별 주간 시간표 EMP-SCR-008: 기관·대상·시작·종료 시각·유형)
+		List<DayClassResponse> classes
 	) {
 	}
 
