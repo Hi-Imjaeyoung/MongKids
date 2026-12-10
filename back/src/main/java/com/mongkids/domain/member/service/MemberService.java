@@ -98,16 +98,17 @@ public class MemberService {
 	/**
 	 * 회원 목록 (FR-022). 탈퇴 회원은 빼고 최근 가입 순이다.
 	 * 검색어는 이름 부분 일치, 숫자가 들어 있으면 전화번호(하이픈 무시) 부분 일치로도 찾는다.
+	 * 전화번호가 없는 회원은 includeNoPhone이 true일 때만 함께 보여 준다(가짜 회원 정리, 2026-12-07).
 	 */
 	public PageResponse<AdminMemberResponse> getMembers(Long adminId, MemberRole role, String keyword,
-		Pageable pageable) {
+		boolean includeNoPhone, Pageable pageable) {
 		validateAdmin(adminId);
 		String name = StringUtils.hasText(keyword) ? keyword.strip() : null;
 		String phoneDigits = name == null ? "" : name.replaceAll("\\D", "");
 		Pageable latest = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE_SIZE),
 			LATEST);
 		return PageResponse.from(
-			memberRepository.search(role, name, phoneDigits.isEmpty() ? null : phoneDigits, latest),
+			memberRepository.search(role, name, phoneDigits.isEmpty() ? null : phoneDigits, includeNoPhone, latest),
 			AdminMemberResponse::from);
 	}
 

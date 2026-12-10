@@ -19,15 +19,18 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
 	List<Member> findByRoleAndDeletedAtIsNullOrderByNameAscIdAsc(MemberRole role);
 
-	// 관리자 회원 목록 (FR-022). 조건이 null이면 거르지 않는다. 전화번호는 숫자만 저장된다고 보고 숫자로만 찾는다
+	// 관리자 회원 목록 (FR-022). 조건이 null이면 거르지 않는다. 전화번호는 숫자만 저장된다고 보고 숫자로만 찾는다.
+	// includeNoPhone이 false면 전화번호가 없는(null·빈 값) 회원을 뺀다
 	@Query("""
 		select m from Member m
 		where m.deletedAt is null
+		  and (:includeNoPhone = true or (m.phone is not null and m.phone <> ''))
 		  and (:role is null or m.role = :role)
 		  and (:name is null
 		       or m.name like concat('%', :name, '%')
 		       or (:phoneDigits is not null and replace(m.phone, '-', '') like concat('%', :phoneDigits, '%')))
 		""")
 	Page<Member> search(@Param("role") MemberRole role, @Param("name") String name,
-		@Param("phoneDigits") String phoneDigits, Pageable pageable);
+		@Param("phoneDigits") String phoneDigits, @Param("includeNoPhone") boolean includeNoPhone,
+		Pageable pageable);
 }
