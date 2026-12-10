@@ -468,15 +468,18 @@ export const workCalendarAdmin = {
   descriptions: {
     week: '직원별 하루 수업 수, 시작·종료 시각, 다녀온 기관을 한눈에 봐요. 칸을 누르면 그날 시작·종료 기록과 사진·특이사항을 볼 수 있어요.',
     month: '한 달 동안 직원별 수업 수와 시작·종료 상태를 봐요. 날짜를 누르면 그 주 주간 보기로 이동해요.',
+    timetable: '직원 한 명의 한 주 수업을 요일 × 시간 격자로 봐요. 수업을 누르면 그날 시작·종료 기록을 볼 수 있어요.',
   },
   viewLabel: '보기',
   views: [
     { id: 'week', label: '주' },
     { id: 'month', label: '월' },
+    // 직원별 주간 시간표 (EMP-SCR-008, 2026-12-07)
+    { id: 'timetable', label: '직원별 시간표' },
   ],
-  prev: { week: '지난주', month: '지난달' },
-  next: { week: '다음 주', month: '다음 달' },
-  current: { week: '이번 주', month: '이번 달' },
+  prev: { week: '지난주', month: '지난달', timetable: '지난주' },
+  next: { week: '다음 주', month: '다음 달', timetable: '다음 주' },
+  current: { week: '이번 주', month: '이번 달', timetable: '이번 주' },
   weekRange: (from, to) => {
     const [, fromMonth, fromDay] = from.split('-').map(Number)
     const [, toMonth, toDay] = to.split('-').map(Number)
@@ -552,6 +555,15 @@ export const workCalendarAdmin = {
     rejected: '반려',
   },
   typeCount: (tag, count) => `${tag} ${count}`,
+  // 직원별 주간 시간표 (EMP-SCR-008)
+  timetable: {
+    label: (name) => `${name} 주간 시간표`,
+    chooseStaff: '직원을 고르면 그 주 시간표를 보여 줘요.',
+    staffPlaceholder: '직원 선택',
+    noClass: '수업 없음',
+    hour: (hour) => `${hour}시`,
+    classLabel: (dateLabel, time, place, type) => `${dateLabel} ${time} ${place} ${type} 하루 근무 상세 보기`,
+  },
   // 교구 대여 줄 (EMP-FR-004·017). 직원이 없어 직원별 수에는 넣지 않는다
   rentalRow: '교구 대여',
   rentalSum: (count) => `교구 대여 ${count}회`,
@@ -563,6 +575,11 @@ export const workCalendarAdmin = {
       '수업: 그날 할당된 수업 수',
       '시각: 실제 하루 시작 – 하루 종료 (예정 날짜는 첫 수업 시각)',
       '이번 주: 수업 종료가 확정된 수업 수 / 이번 주 할당 수업 수',
+    ],
+    timetable: [
+      '수업 칸: 시작 – 종료 시각, 기관, 대상(반). 색은 수업 유형',
+      '시간이 겹치는 수업은 나란히 표시',
+      '교구 대여는 담당 직원이 없어 시간표에 나오지 않음',
     ],
     month: [
       '할당 수업: 이달 전체 (앞으로 예정 포함), 정기 / 행사·특별활동 / 보강 / 수업 시연으로 나눠 표시',

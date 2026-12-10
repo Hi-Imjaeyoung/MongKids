@@ -349,7 +349,7 @@ public class WorkDayService {
 			.toList();
 		return new CalendarDayResponse(day.date(), day.status(), !day.legacyClasses().isEmpty(), day.classes().size(),
 			countEvents(day), countTypes(day), day.classes().get(0).startTime(), CalendarCheckResponse.from(day.start()),
-			CalendarCheckResponse.from(day.end()), institutionNames);
+			CalendarCheckResponse.from(day.end()), institutionNames, day.classes());
 	}
 
 	// 유형별 수업 수 (EMP-FR-017). 모든 유형을 0부터 담는다
