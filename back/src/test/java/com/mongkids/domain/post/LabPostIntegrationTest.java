@@ -146,7 +146,7 @@ class LabPostIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("연구소 상세는 같은 분류의 이전·다음 글을 주고, 비로그인도 로그인 필요로 표시하지 않는다")
+	@DisplayName("연구소 상세는 같은 분류의 더 최신·더 오래된 글을 2개씩 주고, 비로그인도 로그인 필요로 표시하지 않는다")
 	void getLabPost_neighbors() throws Exception {
 		// given: 움직임과 성장 글 6개와 다른 분류 1개
 		Cookie writer = tokenCookie(registerStaff("1"));
@@ -159,10 +159,13 @@ class LabPostIntegrationTest {
 		// when & then: 가장 오래된 글 바로 위 글
 		mockMvc.perform(get("/api/v1/lab-posts/{labPostId}", ids[1]))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.newer.id").value(ids[2]))
-			.andExpect(jsonPath("$.data.older.id").value(ids[0]))
-			.andExpect(jsonPath("$.data.older.title").value("글 1"))
-			.andExpect(jsonPath("$.data.older.loginRequired").value(false));
+			.andExpect(jsonPath("$.data.newer.length()").value(2))
+			.andExpect(jsonPath("$.data.newer[0].id").value(ids[2]))
+			.andExpect(jsonPath("$.data.newer[1].id").value(ids[3]))
+			.andExpect(jsonPath("$.data.older.length()").value(1))
+			.andExpect(jsonPath("$.data.older[0].id").value(ids[0]))
+			.andExpect(jsonPath("$.data.older[0].title").value("글 1"))
+			.andExpect(jsonPath("$.data.older[0].loginRequired").value(false));
 
 		mockMvc.perform(get("/api/v1/lab-posts/{labPostId}", ids[5]))
 			.andExpect(jsonPath("$.data.newer").isEmpty());
