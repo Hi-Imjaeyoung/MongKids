@@ -76,7 +76,8 @@ public enum ErrorCode {
 	CLASS_SESSION_ALREADY_ASSIGNED(HttpStatus.CONFLICT, "E021", "이미 직원이 배정된 수업이 있습니다."),
 	TRAVEL_TIME_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "E022", "기관 사이 이동 시간을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."),
 	CLASS_SERIES_NOT_FOUND(HttpStatus.NOT_FOUND, "E023", "정기 수업을 찾을 수 없습니다."),
-	NO_UNASSIGNED_UPCOMING_CLASS(HttpStatus.CONFLICT, "E024", "오늘 이후 직원 미정 수업이 없습니다.");
+	NO_UNASSIGNED_UPCOMING_CLASS(HttpStatus.CONFLICT, "E024", "오늘 이후 직원 미정 수업이 없습니다."),
+	INVALID_SERIES_LAST_DATE(HttpStatus.BAD_REQUEST, "E025", "종료일은 정기 수업 시작일부터 1년 안이어야 하고, 어제보다 앞설 수 없습니다.");
 
 	private final HttpStatus status;
 	private final String code;

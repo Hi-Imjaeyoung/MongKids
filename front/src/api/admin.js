@@ -148,6 +148,22 @@ export function assignSeriesStaff(seriesId, staffId) {
   return request(`/api/v1/admin/attendance/series/${seriesId}/staff`, { method: 'PUT', ...jsonBody({ staffId }) })
 }
 
+// 정기 수업 한 건 (EMP-FR-026 묶음 수정 초기값) → ClassSeriesResponse
+export function getClassSeries(seriesId) {
+  return request(`/api/v1/admin/attendance/series/${seriesId}`)
+}
+
+// 묶음 수정으로 바뀔 회차 수 { lastDate, staffId, staffName, staffChanged, createCount, deleteCount, staffChangeCount, skippedCount }
+// staffId가 null이면 미정으로 바꾼다
+export function getSeriesEditPreview(seriesId, { lastDate, staffId }) {
+  return request(`/api/v1/admin/attendance/series/${seriesId}/edit-preview?${query({ lastDate, staffId })}`)
+}
+
+// 묶음 수정 { lastDate, staffId } → 미리보기와 같은 모양으로 실제 바뀐 회차 수
+export function updateClassSeries(seriesId, body) {
+  return request(`/api/v1/admin/attendance/series/${seriesId}`, { method: 'PUT', ...jsonBody(body) })
+}
+
 // 기관 위치 (EMP-FR-012). 항목은 { id, name, address, latitude, longitude, classSessionCount }
 export function getInstitutions() {
   return request('/api/v1/admin/institutions')

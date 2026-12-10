@@ -219,7 +219,7 @@ public class ClassSessionService {
 	/**
 	 * 수업을 맡을 수 있는 회원 (STAFF·ADMIN).
 	 */
-	private Member getAssignableStaff(Long staffId) {
+	Member getAssignableStaff(Long staffId) {
 		Member staff = memberService.getActiveMember(staffId);
 		if (!staff.getRole().canWritePost()) {
 			throw new BusinessException(ErrorCode.INVALID_CLASS_STAFF);

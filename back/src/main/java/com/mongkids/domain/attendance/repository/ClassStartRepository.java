@@ -19,6 +19,10 @@ public interface ClassStartRepository extends JpaRepository<ClassStart, Long> {
 
 	boolean existsByClassSessionId(Long classSessionId);
 
+	// 기록이 있는 수업 (EMP-FR-026 묶음 수정에서 제외)
+	@Query("select c.classSession.id from ClassStart c where c.classSession.id in :ids")
+	List<Long> findClassSessionIdsIn(@Param("ids") Collection<Long> ids);
+
 	List<ClassStart> findByClassSessionIdIn(Collection<Long> classSessionIds);
 
 	// 관리자 승인 대기 목록 (EMP-FR-011)

@@ -15,6 +15,7 @@ import ClassFilters from '../../components/admin/ClassFilters'
 import ClassSessionForm from '../../components/admin/ClassSessionForm'
 import ClassSessionTable from '../../components/admin/ClassSessionTable'
 import FilterChips from '../../components/admin/FilterChips'
+import SeriesDialog from '../../components/admin/SeriesDialog'
 import { addDays, toIsoDate } from '../../components/admin/attendanceAdminFormat'
 import { formatTime } from '../../components/attendance/attendanceFormat'
 import { classFilters, classSessionAdmin, seriesAdmin, shortDateLabel } from '../../data/attendanceAdminContent'
@@ -34,6 +35,7 @@ const VIEWS = [
 // 수업 할당 (EMP-FR-004). 기본은 오늘부터 2주.
 // "수업 등록"을 누르면 반복 등록 폼을, 목록의 수정을 누르면 그 수업 수정 폼을 모달로 연다.
 // 직원 미정 수업(EMP-FR-021)은 고르기 칸으로 골라 직원 한 명에게 한꺼번에 배정한다.
+// 정기 수업에서 나온 수업의 "묶음 수정"은 기간·담당 직원 폼 → 바뀔 수업 수 확인 창을 같은 모달에서 보여 준다 (EMP-FR-026).
 // "미정 수업 배정" 보기(EMP-SCR-007)에서는 정기 수업 묶음마다 추천 직원을 보고 오늘 이후 회차를 배정한다
 function ClassSessionsTab() {
   const [view, setView] = useState('sessions')
@@ -68,7 +70,21 @@ function SessionsView({ viewSwitch }) {
   // 일괄 배정할 직원 미정 수업 id
   const [selectedIds, setSelectedIds] = useState(() => new Set())
 
+  // 정기 수업 수정(EMP-FR-026) 모달을 연 정기 수업 id
+  const [seriesId, setSeriesId] = useState(null)
+
   const close = useCallback(() => setEditing(null), [])
+  const closeSeries = useCallback(() => setSeriesId(null), [])
+  const openSeries = (id) => {
+    setMessage('')
+    setSeriesId(id)
+  }
+  const seriesApplied = (result) => {
+    setSeriesId(null)
+    setSelectedIds(new Set())
+    setMessage(seriesAdmin.edit.done(result))
+    sessions.reload()
+  }
   const openForm = (target) => {
     setMessage('')
     setEditing(target)
@@ -180,6 +196,7 @@ function SessionsView({ viewSwitch }) {
               onToggleAll={toggleAll}
               onEdit={openForm}
               onDelete={remove}
+              onEditSeries={openSeries}
             />
           )}
         </AdminQueryBody>
@@ -208,6 +225,15 @@ function SessionsView({ viewSwitch }) {
             onCancelEdit={close}
           />
         </AdminModal>
+      )}
+      {seriesId && (
+        <SeriesDialog
+          seriesId={seriesId}
+          staffs={staffs}
+          startStep="form"
+          onApplied={seriesApplied}
+          onClose={closeSeries}
+        />
       )}
     </AdminSection>
   )

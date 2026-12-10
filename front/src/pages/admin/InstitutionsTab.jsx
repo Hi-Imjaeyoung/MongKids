@@ -13,8 +13,9 @@ import ClassSessionForm from '../../components/admin/ClassSessionForm'
 import InstitutionDeleteConfirm from '../../components/admin/InstitutionDeleteConfirm'
 import InstitutionForm from '../../components/admin/InstitutionForm'
 import InstitutionList from '../../components/admin/InstitutionList'
+import SeriesDialog from '../../components/admin/SeriesDialog'
 import { toIsoDate } from '../../components/admin/attendanceAdminFormat'
-import { classSessionAdmin, institutionAdmin } from '../../data/attendanceAdminContent'
+import { classSessionAdmin, institutionAdmin, seriesAdmin } from '../../data/attendanceAdminContent'
 import useAdminQuery from '../useAdminQuery'
 import useAttendanceOptions from './useAttendanceOptions'
 import '../../components/admin/AdminForm.css'
@@ -26,7 +27,8 @@ const sortByName = (items) => [...items].sort((a, b) => a.name.localeCompare(b.n
 
 // 기관 (EMP-FR-012, EMP-SCR-006 11-18 초안 "기관 (표 형태 목록)"). 표의 줄마다 수업 추가·수정·삭제를 모달로 연다.
 // 모달은 입력 중 실수로 닫히지 않게 배경을 눌러도 닫히지 않는다(닫기·취소 버튼과 Esc만).
-// 수정 폼에서 삭제를 누르면 같은 모달이 삭제 확인으로 바뀌고 "돌아가기"로 폼에 돌아간다
+// 수정 폼에서 삭제를 누르면 같은 모달이 삭제 확인으로 바뀌고 "돌아가기"로 폼에 돌아간다.
+// 정기 수업 칸을 누르면 정기 수업 정보 모달을 열고, 그 안에서 기간·담당 직원을 고친다 (EMP-FR-026)
 function InstitutionsTab() {
   const today = toIsoDate(new Date())
   const institutions = useAdminQuery(getInstitutions, NO_PARAMS)
@@ -35,6 +37,18 @@ function InstitutionsTab() {
   const [modal, setModal] = useState(CLOSED)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  // 정기 수업 정보 모달(EMP-SCR-006)을 연 정기 수업 id
+  const [seriesId, setSeriesId] = useState(null)
+  const closeSeries = useCallback(() => setSeriesId(null), [])
+  const openSeries = (id) => {
+    setMessage('')
+    setSeriesId(id)
+  }
+  const seriesApplied = (result) => {
+    setSeriesId(null)
+    setMessage(seriesAdmin.edit.done(result))
+    institutions.reload()
+  }
 
   const target = institutions.data?.find((institution) => institution.id === modal.id) ?? null
   const close = useCallback(() => setModal(CLOSED), [])
@@ -111,9 +125,13 @@ function InstitutionsTab() {
             onAddClass={(item) => openModal('addClass', item)}
             onEdit={(item) => openModal('edit', item)}
             onDelete={(item) => openModal('delete', item)}
+            onOpenSeries={openSeries}
           />
         )}
       </AdminQueryBody>
+      {seriesId && (
+        <SeriesDialog seriesId={seriesId} staffs={staffs} onApplied={seriesApplied} onClose={closeSeries} />
+      )}
       {open && (
         <AdminModal
           wide={modal.type === 'new' || modal.type === 'edit'}

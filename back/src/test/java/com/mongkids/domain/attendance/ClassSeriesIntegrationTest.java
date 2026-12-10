@@ -32,6 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mongkids.domain.attendance.entity.ClassSeries;
 import com.mongkids.domain.attendance.entity.ClassSession;
+import com.mongkids.domain.attendance.entity.ClassStart;
+import com.mongkids.domain.attendance.entity.DayStart;
+import com.mongkids.domain.attendance.entity.GeoPoint;
 import com.mongkids.domain.attendance.entity.Institution;
 import com.mongkids.domain.attendance.entity.InstitutionRegion;
 import com.mongkids.domain.member.dto.LoginMemberResponse;
@@ -295,6 +298,182 @@ class ClassSeriesIntegrationTest {
 			.andExpect(status().isOk());
 		assertThat(count("select count(s) from ClassSeries s")).isZero();
 		assertThat(count("select count(t) from TravelTime t")).isZero();
+	}
+
+	@Test
+	@DisplayName("묶음 수정 기간: 늘리면 늘어난 기간 회차를 만들고(최대 1년), 줄이면 그 뒤 회차를 지우되 지난 회차·오늘 시작한 회차·기록 있는 회차는 그대로 둔다")
+	void editPeriod() throws Exception {
+		// given: 10/26 ~ 11/16 월요일 14:00 (4회), 직원 미정
+		createSeries(null, TODAY.minusWeeks(1), TODAY.plusWeeks(2)).andExpect(status().isCreated());
+		Long seriesId = singleSeries().getId();
+		mockMvc.perform(get("/api/v1/admin/attendance/series/{id}", seriesId).cookie(admin))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.institutionName").value("해님어린이집"))
+			.andExpect(jsonPath("$.data.lastDate").value("2026-11-16"))
+			.andExpect(jsonPath("$.data.maxLastDate").value("2027-10-26"))
+			.andExpect(jsonPath("$.data.upcomingCount").value(3))
+			.andExpect(jsonPath("$.data.unassignedUpcomingCount").value(3))
+			.andExpect(jsonPath("$.data.staffId").doesNotExist());
+		// 기관 표에 진행 중 정기 수업이 함께 온다 (EMP-SCR-006)
+		mockMvc.perform(get("/api/v1/admin/institutions").cookie(admin))
+			.andExpect(jsonPath("$.data[?(@.name == '해님어린이집')].series[0].seriesId").value(seriesId.intValue()))
+			.andExpect(jsonPath("$.data[?(@.name == '해님어린이집')].series[0].daysOfWeek[0]").value("MONDAY"))
+			.andExpect(jsonPath("$.data[?(@.name == '별빛유치원')].series.length()").value(0));
+		// 회차 목록에 정기 수업 id가 함께 온다
+		mockMvc.perform(get("/api/v1/admin/attendance/classes").cookie(admin)
+				.param("from", TODAY.toString()).param("to", TODAY.toString()))
+			.andExpect(jsonPath("$.data[0].seriesId").value(seriesId));
+
+		// when: 11/30까지 늘리기
+		editPreview(seriesId, TODAY.plusWeeks(4), null)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.createCount").value(2))
+			.andExpect(jsonPath("$.data.deleteCount").value(0))
+			.andExpect(jsonPath("$.data.staffChangeCount").value(0))
+			.andExpect(jsonPath("$.data.staffChanged").value(false));
+		editSeries(seriesId, TODAY.plusWeeks(4), null)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.createCount").value(2));
+
+		// then
+		assertThat(count("select count(s) from ClassSession s where s.series.id = " + seriesId)).isEqualTo(6);
+		assertThat(singleSeries().getLastDate()).isEqualTo(TODAY.plusWeeks(4));
+
+		// 1년 넘게 늘리거나 어제보다 앞으로 줄이면 거절
+		editPreview(seriesId, LocalDate.of(2027, 10, 27), null)
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.code").value("E025"));
+		editSeries(seriesId, TODAY.minusDays(2), null)
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.code").value("E025"));
+
+		// when: 11/23 회차에 수업 시작 기록, 오늘 15:00(오늘 회차 시작 뒤)에 어제까지로 줄이기
+		ClassSession recorded = sessionOn(seriesId, TODAY.plusWeeks(3));
+		ClassStart start = ClassStart.of(recorded);
+		start.confirmByLocation(new GeoPoint(SUN_LAT, LNG, 30.0, 10), TODAY.plusWeeks(3).atTime(14, 0));
+		entityManager.persist(start);
+		clock.set(TODAY, LocalTime.of(15, 0));
+		editPreview(seriesId, TODAY.minusDays(1), null)
+			.andExpect(jsonPath("$.data.deleteCount").value(3))
+			.andExpect(jsonPath("$.data.skippedCount").value(1));
+		editSeries(seriesId, TODAY.minusDays(1), null).andExpect(status().isOk());
+
+		// then: 지난 10/26, 오늘 시작한 11/2, 기록 있는 11/23만 남는다
+		entityManager.flush();
+		entityManager.clear();
+		List<LocalDate> remaining = entityManager.createQuery(
+				"select s.classDate from ClassSession s where s.series.id = :id order by s.classDate", LocalDate.class)
+			.setParameter("id", seriesId).getResultList();
+		assertThat(remaining).containsExactly(TODAY.minusWeeks(1), TODAY, TODAY.plusWeeks(3));
+		assertThat(singleSeries().getLastDate()).isEqualTo(TODAY.minusDays(1));
+		// 종료일이 지난 정기 수업은 기관 표에 나오지 않는다
+		mockMvc.perform(get("/api/v1/admin/institutions").cookie(admin))
+			.andExpect(jsonPath("$.data[?(@.name == '해님어린이집')].series.length()").value(0));
+	}
+
+	@Test
+	@DisplayName("묶음 수정 직원: 한 회만 고친 회차도 함께 바꾸고, 하루 시작 기록이 있는 날은 그대로 두며, 새 직원과 겹치면 하나도 바꾸지 않는다")
+	void editStaff() throws Exception {
+		// given: 11/2 ~ 11/23 월요일 14:00 (4회), 직원1. 11/9는 한 회만 직원3으로 고침
+		LoginMemberResponse first = register("1", MemberRole.STAFF);
+		LoginMemberResponse overlapped = register("2", MemberRole.STAFF);
+		LoginMemberResponse oneOff = register("3", MemberRole.STAFF);
+		LoginMemberResponse next = register("4", MemberRole.STAFF);
+		createSeries(first.id(), TODAY, TODAY.plusWeeks(3)).andExpect(status().isCreated());
+		Long seriesId = singleSeries().getId();
+		sessionOn(seriesId, TODAY.plusWeeks(1)).assignStaff(entityManager.getReference(Member.class, oneOff.id()));
+		// 직원2: 11/16 같은 시간 수업
+		session(overlapped, star, TODAY.plusWeeks(2), "14:30", "15:30");
+		// 직원1: 오늘 하루 시작 기록
+		DayStart dayStart = DayStart.of(entityManager.getReference(Member.class, first.id()), TODAY);
+		dayStart.registerByAdmin(sun, entityManager.getReference(Member.class, first.id()), "테스트",
+			TODAY.atTime(8, 0));
+		entityManager.persist(dayStart);
+
+		// when / then: 겹치는 직원은 미리보기부터 거절하고 아무것도 바꾸지 않는다
+		editPreview(seriesId, TODAY.plusWeeks(3), overlapped.id())
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.error.code").value("E014"));
+		editSeries(seriesId, TODAY.plusWeeks(3), overlapped.id())
+			.andExpect(status().isConflict());
+		assertThat(count("select count(s) from ClassSession s where s.staff.id = " + overlapped.id())).isEqualTo(1);
+
+		// 직원4로: 오늘(직원1 하루 시작)은 빼고 3회
+		editPreview(seriesId, TODAY.plusWeeks(3), next.id())
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.staffChanged").value(true))
+			.andExpect(jsonPath("$.data.staffName").value("직원4"))
+			.andExpect(jsonPath("$.data.staffChangeCount").value(3))
+			.andExpect(jsonPath("$.data.skippedCount").value(1));
+		editSeries(seriesId, TODAY.plusWeeks(3), next.id())
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.staffChangeCount").value(3));
+		entityManager.flush();
+		entityManager.clear();
+		assertThat(sessionOn(seriesId, TODAY).getStaff().getId()).isEqualTo(first.id());
+		assertThat(sessionOn(seriesId, TODAY.plusWeeks(1)).getStaff().getId()).isEqualTo(next.id());
+		assertThat(singleSeries().getStaff().getId()).isEqualTo(next.id());
+
+		// 미정으로: 직원4 회차 3회가 미정이 되고 오늘 회차는 그대로
+		editSeries(seriesId, TODAY.plusWeeks(3), null)
+			.andExpect(jsonPath("$.data.staffChangeCount").value(3))
+			.andExpect(jsonPath("$.data.skippedCount").value(1));
+		entityManager.flush();
+		entityManager.clear();
+		assertThat(count("select count(s) from ClassSession s where s.series.id = " + seriesId
+			+ " and s.staff is null")).isEqualTo(3);
+		assertThat(singleSeries().getStaff()).isNull();
+
+		// 같은 값으로 다시 보내면 바뀌는 회차가 없다
+		editPreview(seriesId, TODAY.plusWeeks(3), null)
+			.andExpect(jsonPath("$.data.staffChanged").value(false))
+			.andExpect(jsonPath("$.data.staffChangeCount").value(0))
+			.andExpect(jsonPath("$.data.skippedCount").value(0));
+	}
+
+	@Test
+	@DisplayName("묶음 수정: 늘어난 기간 회차도 새 직원 겹침을 검사하고, 없는 정기 수업은 404, 관리자가 아니면 403")
+	void editFailures() throws Exception {
+		// given: 11/2 한 회, 직원1. 직원1은 11/9 같은 시간 다른 수업
+		LoginMemberResponse staff = register("1", MemberRole.STAFF);
+		createSeries(staff.id(), TODAY, TODAY).andExpect(status().isCreated());
+		Long seriesId = singleSeries().getId();
+		session(staff, star, TODAY.plusWeeks(1), "14:00", "15:00");
+
+		// then
+		editSeries(seriesId, TODAY.plusWeeks(1), staff.id())
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.error.code").value("E014"));
+		assertThat(count("select count(s) from ClassSession s where s.series.id = " + seriesId)).isEqualTo(1);
+		mockMvc.perform(get("/api/v1/admin/attendance/series/{id}", 999_999L).cookie(admin))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.error.code").value("E023"));
+		mockMvc.perform(put("/api/v1/admin/attendance/series/{id}", seriesId).cookie(tokenCookie(staff))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(Map.of("lastDate", TODAY.toString()))))
+			.andExpect(status().isForbidden());
+	}
+
+	private ResultActions editPreview(Long seriesId, LocalDate lastDate, Long staffId) throws Exception {
+		var request = get("/api/v1/admin/attendance/series/{id}/edit-preview", seriesId).cookie(admin)
+			.param("lastDate", lastDate.toString());
+		if (staffId != null) {
+			request.param("staffId", staffId.toString());
+		}
+		return mockMvc.perform(request);
+	}
+
+	private ResultActions editSeries(Long seriesId, LocalDate lastDate, Long staffId) throws Exception {
+		Map<String, Object> body = new java.util.HashMap<>(Map.of("lastDate", lastDate.toString()));
+		body.put("staffId", staffId);
+		return mockMvc.perform(put("/api/v1/admin/attendance/series/{id}", seriesId).cookie(admin)
+			.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body)));
+	}
+
+	private ClassSession sessionOn(Long seriesId, LocalDate date) {
+		return entityManager.createQuery(
+				"select s from ClassSession s where s.series.id = :id and s.classDate = :date", ClassSession.class)
+			.setParameter("id", seriesId).setParameter("date", date).getSingleResult();
 	}
 
 	private ResultActions createSeries(Long staffId, LocalDate firstDate, LocalDate lastDate) throws Exception {

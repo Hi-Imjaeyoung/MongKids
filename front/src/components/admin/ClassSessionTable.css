@@ -7,7 +7,7 @@
 
 .class-session-table table {
   width: 100%;
-  min-width: 640px;
+  min-width: 820px;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -73,4 +73,10 @@
   margin: 0;
   accent-color: var(--text);
   vertical-align: middle;
+}
+
+/* 정기 수업 묶음 id (EMP-FR-024) */
+.class-session-table__series {
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
 }

@@ -320,12 +320,12 @@ erDiagram
 |---|---|---|---|
 | id | BIGINT | PK | |
 | institution_id | BIGINT | NOT NULL, FK → institution.id | |
-| staff_id | BIGINT | NULL, FK → member.id | 담당 직원. NULL이면 미정. 묶음 단위 배정(EMP-FR-022) 때 바뀐다 |
+| staff_id | BIGINT | NULL, FK → member.id | 담당 직원. NULL이면 미정. 묶음 단위 배정(EMP-FR-022)·묶음 수정(EMP-FR-026) 때 바뀐다 |
 | target | VARCHAR(50) | NULL | 대상(반) |
 | class_type | VARCHAR(20) | NOT NULL | `REGULAR`·`EVENT` |
 | days_of_week | VARCHAR(70) | NOT NULL | 요일 이름을 쉼표로 이은 값 (`MONDAY,WEDNESDAY`) |
 | start_time, end_time | TIME | NOT NULL | |
-| first_date, last_date | DATE | NOT NULL | 반복 등록 기간 |
+| first_date, last_date | DATE | NOT NULL | 반복 등록 기간. `last_date`는 묶음 수정(EMP-FR-026)으로 늘리거나 줄인다(시작일부터 최대 1년) |
 
 - 반복 등록 한 건 = 1행. 기관을 지우면 그 기관의 회차를 지운 뒤 함께 지운다.
 
