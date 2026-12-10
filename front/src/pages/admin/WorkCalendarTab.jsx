@@ -27,6 +27,7 @@ import {
   addMonths,
   endOfMonth,
   startOfMonth,
+  staffColor,
   startOfWeek,
   toIsoDate,
 } from '../../components/admin/attendanceAdminFormat'
@@ -50,17 +51,18 @@ function monthWeeks(month) {
   return weeks
 }
 
-// 직원별 시간표 본문 (EMP-SCR-008): 직원을 고르기 전 안내, 불러오는 중·오류, 시간 격자
-function TimetableBody({ query, needsStaff, dates, today, onSelect }) {
-  if (needsStaff) return <AdminNotice inline message={workCalendarAdmin.timetable.chooseStaff} />
+// 직원별 시간표 본문 (EMP-SCR-008): 불러오는 중·오류, 수업 없음, 시간 격자
+function TimetableBody({ query, ...props }) {
   if (query.error && !query.loading) return <AdminNotice inline error message={query.error.message} />
   if (!query.data || query.loading) return <AdminNotice inline message={adminPage.loading} />
-  return <WorkTimetable dates={dates} staff={query.data.staffs[0] ?? null} today={today} onSelect={onSelect} />
+  if (query.data.staffs.length === 0) return <AdminNotice inline message={workCalendarAdmin.empty} />
+  return <WorkTimetable staffs={query.data.staffs} {...props} />
 }
 
 // 근무 캘린더 (EMP-SCR-006 ③⑤, EMP-FR-017). 주간 표(직원 × 7일)와 월간 달력·직원별 합계. 근무 시간은 계산하지 않는다.
 // 주간 칸을 누르면 하루 근무 상세(④) 모달에서 승인·반려·직접 등록하고, 월간 날짜를 누르면 그 주 주간 보기로 간다.
-// "직원별 시간표"(EMP-SCR-008)는 직원 한 명의 그 주를 요일 × 시간 격자로 보여 주고, 수업을 누르면 하루 근무 상세를 연다
+// "직원별 시간표"(EMP-SCR-008)는 그 주 모든 직원 수업을 요일 × 시간 격자에 직원별 색으로 겹쳐 보여 주고,
+// 체크를 끈 직원은 빼며, 수업을 누르면 하루 근무 상세를 연다 (사용자 결정 2026-12-10)
 function WorkCalendarTab() {
   const today = toIsoDate(new Date())
   const { staffs } = useAttendanceOptions()
@@ -72,9 +74,22 @@ function WorkCalendarTab() {
   const month = startOfMonth(anchor)
   const weekly = view !== 'month'
   const period = weekly ? { from: weekStart, to: addDays(weekStart, 6) } : { from: month, to: endOfMonth(month) }
-  // 직원별 시간표는 직원을 골라야 불러온다
-  const needsStaff = view === 'timetable' && staffId === null
-  const calendar = useAdminQuery(getWorkCalendar, needsStaff ? null : { ...period, staffId })
+  // 직원별 시간표는 직원 필터 없이 모든 직원을 불러와 체크로 거른다
+  const timetable = view === 'timetable'
+  const calendar = useAdminQuery(getWorkCalendar, { ...period, staffId: timetable ? null : staffId })
+  // 체크를 끈 직원 (주를 옮겨도 유지). 색은 직원 목록 순서로 정해 주가 바뀌어도 같은 색
+  const [hiddenIds, setHiddenIds] = useState(() => new Set())
+  const toggleStaff = (id) =>
+    setHiddenIds((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const colorOf = (id) => {
+    const index = staffs.findIndex((staff) => staff.id === id)
+    return staffColor(index === -1 ? id : index)
+  }
 
   // opened: 상세를 연 칸 { staffId, date }. registering: 직접 등록할 'start' | 'end'
   const [opened, setOpened] = useState(null)
@@ -166,10 +181,12 @@ function WorkCalendarTab() {
       {view === 'timetable' ? (
         <TimetableBody
           query={calendar}
-          needsStaff={needsStaff}
           dates={weekDates(weekStart)}
+          colorOf={colorOf}
+          hiddenIds={hiddenIds}
           today={today}
-          onSelect={(date) => setOpened({ staffId, date })}
+          onToggle={toggleStaff}
+          onSelect={(id, date) => setOpened({ staffId: id, date })}
         />
       ) : (
         <AdminQueryBody

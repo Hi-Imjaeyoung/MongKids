@@ -85,10 +85,11 @@
   gap: 1px;
   overflow: hidden;
   padding: 4px 6px;
-  border: 1px solid var(--blue);
+  border: 1px solid var(--staff-color);
   border-left-width: 4px;
   border-radius: 8px;
-  background: var(--blue-soft);
+  /* 직원 색을 반투명으로 (사용자 결정 2026-12-10) */
+  background: color-mix(in srgb, var(--staff-color) 28%, transparent);
   color: var(--text);
   font: inherit;
   font-size: 12px;
@@ -97,31 +98,9 @@
 }
 
 .work-timetable__class:hover {
+  z-index: 2;
+  background: color-mix(in srgb, var(--staff-color) 42%, var(--bg));
   box-shadow: var(--shadow-sm);
-}
-
-/* 유형별 색 (EMP-FR-004): 정기 파랑, 행사 보라, 보강 하늘, 수업 시연 크림 */
-.work-timetable__class--event {
-  border-color: var(--purple-text);
-  background: var(--purple-soft);
-}
-
-.work-timetable__class--makeup {
-  border-color: var(--blue-text);
-  background: var(--sky-soft);
-  border-style: dashed;
-  border-left-style: solid;
-}
-
-.work-timetable__class--demo {
-  border-color: var(--yellow);
-  background: var(--cream);
-}
-
-.work-timetable__time {
-  color: var(--text-sub);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .work-timetable__place {
@@ -133,6 +112,65 @@
   color: var(--text-sub);
 }
 
+.work-timetable__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-sub);
+}
+
+/* 유형 태그 (정기 수업 제외, EMP-FR-004) */
 .work-timetable__type {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: var(--bg);
+  font-size: 11px;
   font-weight: 700;
+}
+
+/* 직원 체크 목록: 끄면 그 직원 수업을 시간표에서 뺀다 */
+.work-timetable__staffs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.work-timetable__staffs legend {
+  float: left;
+  margin-right: 4px;
+}
+
+.work-timetable__staff {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.work-timetable__staff input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.work-timetable__swatch {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--staff-color);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--staff-color) 28%, transparent);
+}
+
+.work-timetable__staff-count {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
 }

@@ -468,7 +468,8 @@ export const workCalendarAdmin = {
   descriptions: {
     week: '직원별 하루 수업 수, 시작·종료 시각, 다녀온 기관을 한눈에 봐요. 칸을 누르면 그날 시작·종료 기록과 사진·특이사항을 볼 수 있어요.',
     month: '한 달 동안 직원별 수업 수와 시작·종료 상태를 봐요. 날짜를 누르면 그 주 주간 보기로 이동해요.',
-    timetable: '직원 한 명의 한 주 수업을 요일 × 시간 격자로 봐요. 수업을 누르면 그날 시작·종료 기록을 볼 수 있어요.',
+    timetable:
+      '직원들의 한 주 수업을 요일 × 시간 격자에 직원별 색으로 함께 봐요. 직원 체크를 끄면 그 직원 수업이 빠지고, 수업을 누르면 그날 시작·종료 기록을 볼 수 있어요.',
   },
   viewLabel: '보기',
   views: [
@@ -557,12 +558,13 @@ export const workCalendarAdmin = {
   typeCount: (tag, count) => `${tag} ${count}`,
   // 직원별 주간 시간표 (EMP-SCR-008)
   timetable: {
-    label: (name) => `${name} 주간 시간표`,
-    chooseStaff: '직원을 고르면 그 주 시간표를 보여 줘요.',
-    staffPlaceholder: '직원 선택',
+    label: '직원별 주간 시간표',
+    staffsLegend: '직원',
+    staffCount: (count) => `${count}개`,
     noClass: '수업 없음',
-    hour: (hour) => `${hour}시`,
-    classLabel: (dateLabel, time, place, type) => `${dateLabel} ${time} ${place} ${type} 하루 근무 상세 보기`,
+    hour: (hour) => `${String(hour).padStart(2, '0')}시`,
+    classLabel: (name, dateLabel, time, place, type) =>
+      `${name} ${dateLabel} ${time} ${place} ${type} 하루 근무 상세 보기`,
   },
   // 교구 대여 줄 (EMP-FR-004·017). 직원이 없어 직원별 수에는 넣지 않는다
   rentalRow: '교구 대여',
@@ -577,8 +579,8 @@ export const workCalendarAdmin = {
       '이번 주: 수업 종료가 확정된 수업 수 / 이번 주 할당 수업 수',
     ],
     timetable: [
-      '수업 칸: 시작 – 종료 시각, 기관, 대상(반). 색은 수업 유형',
-      '시간이 겹치는 수업은 나란히 표시',
+      '수업 칸: 기관, 대상(반), 직원. 색은 직원, 정기 수업이 아니면 유형 태그(행사·보강·시연)',
+      '기본 09시 ~ 18시, 그 밖의 수업이 있으면 늘어남. 시간이 겹치는 수업은 나란히 표시',
       '교구 대여는 담당 직원이 없어 시간표에 나오지 않음',
     ],
     month: [
