@@ -8,7 +8,7 @@
   font-weight: 800;
 }
 
-/* 썸네일 3개 좌우에 < > 버튼 칸을 두고 세로 가운데에 맞춘다 (2026-12-10) */
+/* 썸네일 3개 좌우에 < > 슬라이드 버튼 칸을 두고 세로 가운데에 맞춘다 (2026-12-10) */
 .post-neighbor__body {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -31,8 +31,8 @@
   cursor: pointer;
 }
 
-/* 넘길 글이 없는 쪽은 자리만 남긴다 */
-span.post-neighbor__arrow {
+/* 더 넘길 글이 없는 쪽은 숨기고 자리만 남긴다 */
+.post-neighbor__arrow:disabled {
   visibility: hidden;
 }
 
@@ -46,17 +46,32 @@ span.post-neighbor__arrow {
   outline-offset: 2px;
 }
 
+/* 보이는 칸은 3개. 줄 전체를 --post-neighbor-start 칸만큼 왼쪽으로 민다 (1칸 = 칸 폭 + 간격) */
+.post-neighbor__viewport {
+  --post-neighbor-gap: 16px;
+  overflow: hidden;
+}
+
 .post-neighbor__list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--post-neighbor-gap);
   margin: 0;
   padding: 0;
   list-style: none;
+  transform: translateX(calc(var(--post-neighbor-start, 0) * (100% + var(--post-neighbor-gap)) / -3));
+  transition: transform 0.3s ease;
 }
 
 .post-neighbor__item {
+  flex: 0 0 calc((100% - 2 * var(--post-neighbor-gap)) / 3);
   min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-neighbor__list {
+    transition: none;
+  }
 }
 
 .post-neighbor__card {
@@ -101,7 +116,6 @@ span.post-neighbor__arrow {
   background: none;
 }
 
-
 .post-neighbor__image {
   display: block;
   width: 100%;
@@ -119,7 +133,8 @@ span.post-neighbor__arrow {
 
 .post-neighbor__card:focus-visible {
   outline: 3px solid var(--blue-soft);
-  outline-offset: 2px;
+  /* 슬라이드 영역(overflow: hidden)에 잘리지 않게 안쪽에 그린다 */
+  outline-offset: -3px;
   border-radius: var(--radius-lg);
 }
 
@@ -173,8 +188,8 @@ span.post-neighbor__arrow {
     font-size: 18px;
   }
 
-  .post-neighbor__list {
-    gap: 6px;
+  .post-neighbor__viewport {
+    --post-neighbor-gap: 6px;
   }
 
   .post-neighbor__card {

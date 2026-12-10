@@ -65,6 +65,7 @@ function PostDetail({
       </footer>
 
       <PostNeighborList
+        key={post.id}
         post={post}
         basePath={basePath}
         member={member}
