@@ -42,8 +42,9 @@
   cursor: default;
 }
 
-/* 썸네일은 칸 높이를 맞추려고 4:3으로 잘라 보여 준다 */
+/* 사진이 없을 때만 4:3 자리를 둔다 */
 .post-neighbor__thumb {
+  position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
   margin-bottom: 4px;
@@ -53,6 +54,12 @@
   background: var(--bg-soft);
 }
 
+/* 대표 사진은 목록 카드처럼 자르지 않고 원본 비율 그대로 칸 폭에 맞춘다 (사용자 요청 2026-12-10) */
+.post-neighbor__thumb--photo {
+  aspect-ratio: auto;
+  background: none;
+}
+
 .post-neighbor__card--current .post-neighbor__thumb {
   border-color: var(--blue);
 }
@@ -60,8 +67,7 @@
 .post-neighbor__image {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   transition: transform 0.25s ease;
 }
 
@@ -104,22 +110,18 @@
   color: var(--text-sub);
 }
 
-/* 비로그인 4개 밖 글: 썸네일 위에 로그인 안내를 덮는다 */
+/* 비로그인 4개 밖 글: 썸네일 전체를 흐리게 하고 로그인 안내를 덮는다 */
 .post-neighbor__card--locked .post-neighbor__image {
   filter: blur(6px);
 }
 
 .post-neighbor__lock {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  aspect-ratio: 4 / 3;
   padding: 8px;
-  border-radius: var(--radius-lg);
   background: rgb(0 0 0 / 0.35);
   color: #fff;
   font-size: 13px;

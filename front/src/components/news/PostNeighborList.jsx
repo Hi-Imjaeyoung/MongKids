@@ -29,15 +29,17 @@ function pickVisible(post) {
   return items.slice(start, start + VISIBLE_COUNT)
 }
 
-function NeighborCardBody({ item }) {
+// locked: 비로그인 4개 밖 글이면 썸네일 위에 로그인 안내를 덮는다
+function NeighborCardBody({ item, locked = false }) {
   return (
     <>
-      <div className="post-neighbor__thumb">
+      <div className={`post-neighbor__thumb ${item.thumbnailUrl ? 'post-neighbor__thumb--photo' : ''}`}>
         {item.thumbnailUrl ? (
           <img className="post-neighbor__image" src={item.thumbnailUrl} alt="" loading="lazy" />
         ) : (
           <ImagePlaceholder label={newsList.imageLabel} />
         )}
+        {locked && <span className="post-neighbor__lock">{newsDetail.neighborLogin}</span>}
       </div>
       <span className={`post-neighbor__tag post-neighbor__tag--${item.position}`}>
         {newsDetail.neighborTags[item.position]}
@@ -79,8 +81,7 @@ function PostNeighborList({ post, basePath, member, onLoginClick }) {
                   onClick={onLoginClick}
                   aria-label={`${item.title}. ${newsDetail.neighborLogin}`}
                 >
-                  <NeighborCardBody item={item} />
-                  <span className="post-neighbor__lock">{newsDetail.neighborLogin}</span>
+                  <NeighborCardBody item={item} locked />
                 </button>
               </li>
             )
