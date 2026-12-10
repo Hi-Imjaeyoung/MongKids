@@ -852,6 +852,71 @@ class AttendanceIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("보강·수업 시연은 직원 수업과 같이 세고, 교구 대여는 직원 없이만 저장해 미정·직원 화면에서 빠지고 캘린더 날짜 칸에만 센다")
+	void newClassTypes() throws Exception {
+		// given
+		LoginMemberResponse staff = register("1", MemberRole.STAFF);
+		Cookie admin = tokenCookie(register("9", MemberRole.ADMIN));
+		createTyped(admin, staff.id(), "09:00", "09:50", "MAKEUP")
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.data[0].classSession.classType").value("MAKEUP"));
+		createTyped(admin, staff.id(), "10:00", "10:50", "DEMO").andExpect(status().isCreated());
+		createTyped(admin, staff.id(), "11:00", "11:50", "RENTAL")
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.code").value("E026"));
+		// 교구 대여는 직원 수업과 같은 시간이어도 겹침 검사를 하지 않는다
+		Long rentalId = idsOf(createTyped(admin, null, "09:00", "09:50", "RENTAL")
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.data[0].staffId").doesNotExist())).get(0);
+
+		// then: 미정 수업이 아니다
+		mockMvc.perform(get("/api/v1/admin/attendance/classes").cookie(admin)
+				.param("from", TODAY.toString()).param("to", TODAY.toString()).param("unassigned", "true"))
+			.andExpect(jsonPath("$.data.length()").value(0));
+		mockMvc.perform(get("/api/v1/admin/attendance/classes").cookie(admin)
+				.param("from", TODAY.toString()).param("to", TODAY.toString()))
+			.andExpect(jsonPath("$.data.length()").value(3));
+		mockMvc.perform(get("/api/v1/admin/institutions").cookie(admin))
+			.andExpect(jsonPath("$.data[?(@.id == " + institution.getId() + ")].unassignedUpcomingCount")
+				.value(org.hamcrest.Matchers.contains(0)));
+		// 직원 배정·한 회 수정으로도 직원을 둘 수 없다
+		assignStaff(admin, List.of(rentalId), staff.id())
+			.andExpect(jsonPath("$.error.code").value("E026"));
+		mockMvc.perform(put("/api/v1/admin/attendance/classes/{id}", rentalId).cookie(admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(Map.of("institutionId", institution.getId(),
+					"staffId", staff.id(), "classDate", TODAY.toString(), "startTime", "13:00", "endTime", "13:50",
+					"classType", "RENTAL"))))
+			.andExpect(jsonPath("$.error.code").value("E026"));
+		// 직원 화면에는 보강·시연만
+		mockMvc.perform(get("/api/v1/attendance/days/today").cookie(tokenCookie(staff)))
+			.andExpect(jsonPath("$.data.classes.length()").value(2));
+		// 근무 캘린더: 유형별 수, 교구 대여는 날짜 칸에만
+		mockMvc.perform(calendar(admin, TODAY, TODAY.plusDays(6)))
+			.andExpect(jsonPath("$.data.staffs.length()").value(1))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].classCount").value(2))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].typeCounts.MAKEUP").value(1))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].typeCounts.DEMO").value(1))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].typeCounts.REGULAR").value(0))
+			.andExpect(jsonPath("$.data.staffs[0].days[0].typeCounts.RENTAL").value(0))
+			.andExpect(jsonPath("$.data.staffs[0].summary.assignedClasses").value(2))
+			.andExpect(jsonPath("$.data.staffs[0].summary.typeCounts.MAKEUP").value(1))
+			.andExpect(jsonPath("$.data.unassigned.length()").value(0))
+			.andExpect(jsonPath("$.data.rentals[0].date").value(TODAY.toString()))
+			.andExpect(jsonPath("$.data.rentals[0].classCount").value(1));
+	}
+
+	private ResultActions createTyped(Cookie cookie, Long staffId, String startTime, String endTime, String classType)
+		throws Exception {
+		return mockMvc.perform(post("/api/v1/admin/attendance/classes").cookie(cookie)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(objectMapper.writeValueAsString(withStaff(staffId, Map.of(
+				"institutionId", institution.getId(), "firstDate", TODAY.toString(), "lastDate", TODAY.toString(),
+				"daysOfWeek", List.of("MONDAY"), "startTime", startTime, "endTime", endTime,
+				"classType", classType)))));
+	}
+
+	@Test
 	@DisplayName("수업 반복 등록: 기간 안의 고른 요일마다 만들고, 같은 직원 시간이 겹치면 하나도 만들지 않는다")
 	void createClassSessions() throws Exception {
 		LoginMemberResponse staff = register("1", MemberRole.STAFF);

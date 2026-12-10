@@ -17,6 +17,7 @@ import com.mongkids.domain.attendance.dto.ClassSessionCreateRequest;
 import com.mongkids.domain.attendance.dto.ClassSessionUpdateRequest;
 import com.mongkids.domain.attendance.entity.ClassSeries;
 import com.mongkids.domain.attendance.entity.ClassSession;
+import com.mongkids.domain.attendance.entity.ClassType;
 import com.mongkids.domain.attendance.entity.Institution;
 import com.mongkids.domain.attendance.repository.ClassEndRepository;
 import com.mongkids.domain.attendance.repository.ClassSeriesRepository;
@@ -37,6 +38,7 @@ import lombok.RequiredArgsConstructor;
  * 수업 시작·종료 기록이나 수업 시작 시도 로그가 있는 수업, 하루 시작 기록(EMP-FR-020)이 있는 직원·날짜의 수업은
  * 기록을 지키기 위해 수정·삭제할 수 없고, 그날에는 수업을 더 추가할 수도 없다 (첫·마지막 기관이 바뀌지 않게).
  * 직원은 비워 둘 수 있다(미정, EMP-FR-021). 미정 수업은 시간 겹침·하루 잠금을 보지 않고, 직원을 배정할 때 검사한다.
+ * 교구 대여(EMP-FR-004)는 담당 직원 없이만 저장하고 직원을 배정할 수 없다.
  */
 @Service
 @Transactional(readOnly = true)
@@ -69,6 +71,7 @@ public class ClassSessionService {
 			|| request.firstDate().plusMonths(MAX_REPEAT_MONTHS).isBefore(request.lastDate())) {
 			throw new BusinessException(ErrorCode.INVALID_INPUT);
 		}
+		validateRentalStaff(request.classType(), request.staffId());
 		Institution institution = institutionService.getInstitution(request.institutionId());
 		Member staff = request.staffId() == null ? null : getAssignableStaff(request.staffId());
 
@@ -127,6 +130,7 @@ public class ClassSessionService {
 		memberService.validateAdmin(adminId);
 		ClassSession session = getUnlockedSession(classSessionId);
 		validateTime(request.startTime(), request.endTime());
+		validateRentalStaff(request.classType(), request.staffId());
 		Institution institution = institutionService.getInstitution(request.institutionId());
 		Member staff = request.staffId() == null ? null : getAssignableStaff(request.staffId());
 		if (staff != null) {
@@ -154,14 +158,24 @@ public class ClassSessionService {
 	@Transactional
 	public List<AdminClassSessionResponse> assignStaff(Long adminId, ClassSessionAssignRequest request) {
 		memberService.validateAdmin(adminId);
-		Member staff = getAssignableStaff(request.staffId());
-		Set<Long> ids = new LinkedHashSet<>(request.classSessionIds());
+		return assignStaff(request.classSessionIds(), getAssignableStaff(request.staffId()), false);
+	}
+
+	/**
+	 * 일괄 배정 본체. {@code allowOverlap}은 정기 수업 추천 배정(EMP-FR-022)에서 관리자가 경고를 확인했을 때만 true이고,
+	 * 그때는 시간 겹침을 보지 않는다. 하루 시작 잠금은 언제나 지킨다.
+	 */
+	List<AdminClassSessionResponse> assignStaff(List<Long> classSessionIds, Member staff, boolean allowOverlap) {
+		Set<Long> ids = new LinkedHashSet<>(classSessionIds);
 		List<ClassSession> sessions = classSessionRepository.findByIdIn(ids).stream()
 			.sorted(Comparator.comparing(ClassSession::getClassDate).thenComparing(ClassSession::getStartTime)
 				.thenComparing(ClassSession::getId))
 			.toList();
 		if (sessions.size() != ids.size()) {
 			throw new BusinessException(ErrorCode.CLASS_SESSION_NOT_FOUND);
+		}
+		if (sessions.stream().anyMatch(session -> !session.getClassType().needsStaff())) {
+			throw new BusinessException(ErrorCode.RENTAL_CLASS_STAFF);
 		}
 		if (sessions.stream().anyMatch(session -> !session.isUnassigned())) {
 			throw new BusinessException(ErrorCode.CLASS_SESSION_ALREADY_ASSIGNED);
@@ -170,10 +184,10 @@ public class ClassSessionService {
 		if (dayStartRepository.existsByStaffIdAndWorkDateIn(staff.getId(), dates)) {
 			throw new BusinessException(ErrorCode.CLASS_SESSION_LOCKED);
 		}
-		List<ClassSession> existing = classSessionRepository
+		List<ClassSession> existing = allowOverlap ? List.of() : classSessionRepository
 			.findByStaffIdAndClassDateBetweenOrderByClassDateAscStartTimeAscIdAsc(staff.getId(),
 				sessions.get(0).getClassDate(), sessions.get(sessions.size() - 1).getClassDate());
-		for (int i = 0; i < sessions.size(); i++) {
+		for (int i = 0; !allowOverlap && i < sessions.size(); i++) {
 			ClassSession session = sessions.get(i);
 			boolean overlapped = existing.stream().anyMatch(other -> overlaps(other, session))
 				|| sessions.subList(i + 1, sessions.size()).stream().anyMatch(other -> overlaps(other, session));
@@ -203,7 +217,7 @@ public class ClassSessionService {
 			|| classStartAttemptRepository.existsByClassSessionId(id)) {
 			throw new BusinessException(ErrorCode.CLASS_SESSION_LOCKED);
 		}
-		if (!session.isUnassigned()) {
+		if (session.hasStaff()) {
 			validateDayUnlocked(session.getStaff().getId(), session.getClassDate());
 		}
 		return session;
@@ -225,6 +239,15 @@ public class ClassSessionService {
 			throw new BusinessException(ErrorCode.INVALID_CLASS_STAFF);
 		}
 		return staff;
+	}
+
+	/**
+	 * 교구 대여는 담당 직원 없이만 저장한다 (EMP-FR-004).
+	 */
+	static void validateRentalStaff(ClassType classType, Long staffId) {
+		if (classType == ClassType.RENTAL && staffId != null) {
+			throw new BusinessException(ErrorCode.RENTAL_CLASS_STAFF);
+		}
 	}
 
 	private static void validateTime(LocalTime startTime, LocalTime endTime) {

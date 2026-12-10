@@ -13,20 +13,22 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.mongkids.domain.attendance.entity.ClassSession;
+import com.mongkids.domain.attendance.entity.ClassType;
 
 public interface ClassSessionRepository extends JpaRepository<ClassSession, Long> {
 
 	@EntityGraph(attributePaths = {"institution", "staff"})
 	Optional<ClassSession> findWithInstitutionById(Long id);
 
-	// 관리자 기록 조회 (EMP-FR-003). 직원·기관이 null이면 전체(직원 미정 수업 포함), unassigned면 미정 수업만
+	// 관리자 기록 조회 (EMP-FR-003). 직원·기관이 null이면 전체(직원 미정·교구 대여 포함), unassigned면 미정 수업만(교구 대여 제외)
 	@EntityGraph(attributePaths = {"institution", "staff"})
 	@Query("""
 		select s from ClassSession s
 		left join s.staff st
 		where s.classDate between :from and :to
 		  and (:staffId is null or st.id = :staffId)
-		  and (:unassigned = false or s.staff is null)
+		  and (:unassigned = false
+		       or (s.staff is null and s.classType <> com.mongkids.domain.attendance.entity.ClassType.RENTAL))
 		  and (:institutionId is null or s.institution.id = :institutionId)
 		order by s.classDate, s.startTime, s.id
 		""")
@@ -54,6 +56,7 @@ public interface ClassSessionRepository extends JpaRepository<ClassSession, Long
 	@Query("""
 		select s from ClassSession s
 		where s.series.id = :seriesId and s.staff is null
+		  and s.classType <> com.mongkids.domain.attendance.entity.ClassType.RENTAL
 		  and (s.classDate > :today or (s.classDate = :today and s.startTime > :now))
 		order by s.classDate, s.startTime, s.id
 		""")
@@ -77,6 +80,7 @@ public interface ClassSessionRepository extends JpaRepository<ClassSession, Long
 		       max(s.classDate) as lastDate
 		from ClassSession s
 		where s.series is not null and s.staff is null
+		  and s.classType <> com.mongkids.domain.attendance.entity.ClassType.RENTAL
 		  and (s.classDate > :today or (s.classDate = :today and s.startTime > :now))
 		group by s.series.id
 		""")
@@ -110,7 +114,7 @@ public interface ClassSessionRepository extends JpaRepository<ClassSession, Long
 	// 기관 표에 보여 줄 앞으로 수업 (EMP-SCR-006). 오늘은 끝 시각이 지나지 않은 수업만. institutionId가 null이면 전체
 	@Query("""
 		select s.institution.id as institutionId, s.classDate as classDate, s.startTime as startTime,
-		       s.endTime as endTime, st.id as staffId
+		       s.endTime as endTime, st.id as staffId, s.classType as classType
 		from ClassSession s
 		left join s.staff st
 		where (s.classDate > :today or (s.classDate = :today and s.endTime > :now))
@@ -130,8 +134,10 @@ public interface ClassSessionRepository extends JpaRepository<ClassSession, Long
 
 		LocalTime getEndTime();
 
-		// null이면 직원 미정
+		// null이면 직원 미정 (교구 대여 제외)
 		Long getStaffId();
+
+		ClassType getClassType();
 	}
 
 	interface InstitutionSessionCount {

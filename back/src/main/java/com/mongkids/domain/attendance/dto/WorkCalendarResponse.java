@@ -4,20 +4,33 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 
 import com.mongkids.domain.attendance.entity.ClassStartMethod;
+import com.mongkids.domain.attendance.entity.ClassType;
 import com.mongkids.domain.attendance.entity.ClassStartStatus;
 
 /**
  * 관리자 근무 캘린더 (EMP-FR-017, EMP-SCR-006). 기간 안에 수업이 있는 직원만 이름순으로 담는다.
- * 근무 시간은 계산하지 않고 수업 횟수만 집계한다. {@code unassigned}는 직원 미정 수업이 있는 날(EMP-FR-021)이다.
+ * 근무 시간은 계산하지 않고 수업 횟수만 집계한다. {@code unassigned}는 직원 미정 수업이 있는 날(EMP-FR-021),
+ * {@code rentals}는 교구 대여가 있는 날(EMP-FR-004)이다. 교구 대여는 직원이 없어 직원별 수업 수에 넣지 않는다.
  */
 public record WorkCalendarResponse(
 	LocalDate from,
 	LocalDate to,
 	List<StaffCalendarResponse> staffs,
-	List<UnassignedDayResponse> unassigned
+	List<UnassignedDayResponse> unassigned,
+	List<RentalDayResponse> rentals
 ) {
+
+	/**
+	 * 교구 대여가 있는 날과 그날 교구 대여 수. 날짜순. 직원을 고르면 비어 있다.
+	 */
+	public record RentalDayResponse(
+		LocalDate date,
+		int classCount
+	) {
+	}
 
 	/**
 	 * 직원 미정 수업이 있는 날과 그날 미정 수업 수 (EMP-FR-021). 날짜순.
@@ -50,6 +63,8 @@ public record WorkCalendarResponse(
 		int classCount,
 		// 그 가운데 행사·특별활동 수 (EMP-FR-004)
 		int eventCount,
+		// 유형별 수업 수 (EMP-FR-017, 모든 유형을 0부터 담음)
+		Map<ClassType, Integer> typeCounts,
 		LocalTime firstClassTime,
 		CalendarCheckResponse start,
 		CalendarCheckResponse end,
@@ -77,8 +92,10 @@ public record WorkCalendarResponse(
 	 */
 	public record CalendarSummaryResponse(
 		int assignedClasses,
-		// 할당 수업 가운데 행사·특별활동 수. 정기 수업 수는 할당 - 행사
+		// 할당 수업 가운데 행사·특별활동 수
 		int eventClasses,
+		// 할당 수업의 유형별 수 (EMP-FR-017, 모든 유형을 0부터 담음)
+		Map<ClassType, Integer> typeCounts,
 		int completedClasses,
 		int pendingChecks,
 		int rejectedChecks
