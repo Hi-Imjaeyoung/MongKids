@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,6 +39,7 @@ import com.mongkids.domain.attendance.dto.WorkCalendarResponse.CalendarCheckResp
 import com.mongkids.domain.attendance.dto.WorkCalendarResponse.CalendarDayResponse;
 import com.mongkids.domain.attendance.dto.WorkCalendarResponse.CalendarSummaryResponse;
 import com.mongkids.domain.attendance.dto.WorkCalendarResponse.StaffCalendarResponse;
+import com.mongkids.domain.attendance.dto.WorkCalendarResponse.RentalDayResponse;
 import com.mongkids.domain.attendance.dto.WorkCalendarResponse.UnassignedDayResponse;
 import com.mongkids.domain.attendance.dto.WorkDayResponse;
 import com.mongkids.domain.attendance.entity.ClassSession;
@@ -278,26 +280,34 @@ public class WorkDayService {
 		attendanceService.validateSearchPeriod(from, to);
 		List<ClassSession> sessions = classSessionRepository.searchForAdmin(from, to, staffId, false, null);
 		Map<Long, List<AdminWorkDayResponse>> byStaff = toResponses(
-			sessions.stream().filter(session -> !session.isUnassigned()).toList(), null).stream()
+			sessions.stream().filter(ClassSession::hasStaff).toList(), null).stream()
 			.collect(Collectors.groupingBy(AdminWorkDayResponse::staffId, LinkedHashMap::new, Collectors.toList()));
 		List<StaffCalendarResponse> staffs = byStaff.values().stream()
 			.map(WorkDayService::toStaffCalendar)
 			.sorted(Comparator.comparing(StaffCalendarResponse::staffName).thenComparing(StaffCalendarResponse::staffId))
 			.toList();
 		// 직원 미정 수업 (EMP-FR-021). 직원을 고르면 보여 주지 않는다
-		List<UnassignedDayResponse> unassigned = sessions.stream()
-			.filter(ClassSession::isUnassigned)
-			.collect(Collectors.groupingBy(ClassSession::getClassDate, TreeMap::new, Collectors.counting()))
+		List<UnassignedDayResponse> unassigned = countByDate(sessions.stream().filter(ClassSession::isUnassigned))
 			.entrySet().stream()
 			.map(entry -> new UnassignedDayResponse(entry.getKey(), entry.getValue().intValue()))
 			.toList();
-		return new WorkCalendarResponse(from, to, staffs, unassigned);
+		// 교구 대여 (EMP-FR-004). 직원별 수업 수에는 넣지 않고 날짜 칸에만 센다
+		List<RentalDayResponse> rentals = countByDate(sessions.stream()
+				.filter(session -> !session.getClassType().needsStaff()))
+			.entrySet().stream()
+			.map(entry -> new RentalDayResponse(entry.getKey(), entry.getValue().intValue()))
+			.toList();
+		return new WorkCalendarResponse(from, to, staffs, unassigned, rentals);
+	}
+
+	private static Map<LocalDate, Long> countByDate(Stream<ClassSession> sessions) {
+		return sessions.collect(Collectors.groupingBy(ClassSession::getClassDate, TreeMap::new, Collectors.counting()));
 	}
 
 	// 직원이 배정된 수업만. 직원 미정 수업(EMP-FR-021)은 하루 기록이 없다
 	private List<ClassSession> assignedSessions(LocalDate from, LocalDate to, Long staffId) {
 		return classSessionRepository.searchForAdmin(from, to, staffId, false, null).stream()
-			.filter(session -> !session.isUnassigned())
+			.filter(ClassSession::hasStaff)
 			.toList();
 	}
 
@@ -308,12 +318,14 @@ public class WorkDayService {
 			.toList();
 		int assigned = 0;
 		int events = 0;
+		Map<ClassType, Integer> typeCounts = emptyTypeCounts();
 		int completed = 0;
 		int pending = 0;
 		int rejected = 0;
 		for (WorkDayResponse day : sorted) {
 			assigned += day.classes().size();
 			events += countEvents(day);
+			countTypes(day).forEach((type, count) -> typeCounts.merge(type, count, Integer::sum));
 			if (!day.legacyClasses().isEmpty()) {
 				completed += countLegacy(day, ClassStatus.ENDED);
 				pending += countLegacy(day, ClassStatus.PENDING);
@@ -329,15 +341,30 @@ public class WorkDayService {
 		AdminWorkDayResponse first = days.get(0);
 		return new StaffCalendarResponse(first.staffId(), first.staffName(),
 			sorted.stream().map(WorkDayService::toCalendarDay).toList(),
-			new CalendarSummaryResponse(assigned, events, completed, pending, rejected));
+			new CalendarSummaryResponse(assigned, events, typeCounts, completed, pending, rejected));
 	}
 
 	private static CalendarDayResponse toCalendarDay(WorkDayResponse day) {
 		List<String> institutionNames = day.classes().stream().map(DayClassResponse::institutionName).distinct()
 			.toList();
 		return new CalendarDayResponse(day.date(), day.status(), !day.legacyClasses().isEmpty(), day.classes().size(),
-			countEvents(day), day.classes().get(0).startTime(), CalendarCheckResponse.from(day.start()),
+			countEvents(day), countTypes(day), day.classes().get(0).startTime(), CalendarCheckResponse.from(day.start()),
 			CalendarCheckResponse.from(day.end()), institutionNames);
+	}
+
+	// 유형별 수업 수 (EMP-FR-017). 모든 유형을 0부터 담는다
+	private static Map<ClassType, Integer> countTypes(WorkDayResponse day) {
+		Map<ClassType, Integer> counts = emptyTypeCounts();
+		day.classes().forEach(dayClass -> counts.merge(dayClass.classType(), 1, Integer::sum));
+		return counts;
+	}
+
+	private static Map<ClassType, Integer> emptyTypeCounts() {
+		Map<ClassType, Integer> counts = new EnumMap<>(ClassType.class);
+		for (ClassType type : ClassType.values()) {
+			counts.put(type, 0);
+		}
+		return counts;
 	}
 
 	private static int countEvents(WorkDayResponse day) {

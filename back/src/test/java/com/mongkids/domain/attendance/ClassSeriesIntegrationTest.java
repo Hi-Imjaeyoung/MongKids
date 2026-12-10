@@ -215,10 +215,10 @@ class ClassSeriesIntegrationTest {
 		saveInstitution(star, "별빛유치원", STAR_LAT + 0.001).andExpect(status().isOk());
 		assertThat(count("select count(t) from TravelTime t")).isEqualTo(1);
 
-		// 배정: 겹치는 직원은 하나도 배정하지 않고, 추천 직원은 3회 모두 + 정기 수업 담당 직원
+		// 배정: 배정 불가 직원은 경고 확인 없이는 하나도 배정하지 않고, 추천 직원은 3회 모두 + 정기 수업 담당 직원
 		assignSeries(seriesId, overlapped.id())
 			.andExpect(status().isConflict())
-			.andExpect(jsonPath("$.error.code").value("E014"));
+			.andExpect(jsonPath("$.error.code").value("E027"));
 		assignSeries(seriesId, free.id())
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.length()").value(3))
@@ -231,6 +231,78 @@ class ClassSeriesIntegrationTest {
 		suggestions(seriesId)
 			.andExpect(status().isConflict())
 			.andExpect(jsonPath("$.error.code").value("E024"));
+	}
+
+	@Test
+	@DisplayName("배정 불가 직원은 경고 확인 표시가 있으면 배정하고(시간 겹침 포함), 하루 시작 잠금은 확인해도 거절한다")
+	void assignWithWarningsAcknowledged() throws Exception {
+		// given: 해님어린이집 월 14:00–14:50, 11/2 ~ 11/9 (2회), 직원 미정
+		createSeries(null, TODAY, TODAY.plusWeeks(1)).andExpect(status().isCreated());
+		Long seriesId = singleSeries().getId();
+		LoginMemberResponse overlapped = register("1", MemberRole.STAFF);
+		LoginMemberResponse tight = register("2", MemberRole.STAFF);
+		LoginMemberResponse locked = register("3", MemberRole.STAFF);
+		session(overlapped, star, TODAY.plusWeeks(1), "14:30", "15:30");
+		session(tight, forest, TODAY, "13:00", "13:40");
+		session(locked, sun, TODAY, "10:00", "11:00");
+		DayStart dayStart = DayStart.of(entityManager.getReference(Member.class, locked.id()), TODAY);
+		dayStart.registerByAdmin(sun, entityManager.getReference(Member.class, locked.id()), "테스트",
+			TODAY.atTime(8, 0));
+		entityManager.persist(dayStart);
+
+		// when / then: 이동 시간 부족도 확인 없이는 거절
+		assignSeries(seriesId, tight.id())
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.error.code").value("E027"));
+		// 하루 시작 잠금은 경고 확인과 상관없이 거절
+		assignSeries(seriesId, locked.id(), true)
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.error.code").value("E013"));
+		// 시간 겹침도 확인하면 배정
+		assignSeries(seriesId, overlapped.id(), true)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.length()").value(2))
+			.andExpect(jsonPath("$.data[1].staffId").value(overlapped.id()));
+		// 11/9에는 원래 수업과 배정한 수업이 겹친 채 함께 있다
+		assertThat(count("select count(s) from ClassSession s where s.staff.id = " + overlapped.id())).isEqualTo(3);
+
+		// 다른 경로(일괄 배정)는 지금처럼 겹치면 거절
+		createSeries(null, TODAY.plusWeeks(1), TODAY.plusWeeks(1)).andExpect(status().isCreated());
+		ClassSession other = entityManager.createQuery(
+				"select s from ClassSession s where s.staff is null", ClassSession.class).getSingleResult();
+		mockMvc.perform(put("/api/v1/admin/attendance/classes/staff").cookie(admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(Map.of(
+					"classSessionIds", List.of(other.getId()), "staffId", overlapped.id()))))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.error.code").value("E014"));
+	}
+
+	@Test
+	@DisplayName("교구 대여 정기 수업은 미정 묶음이 아니고, 묶음 수정으로도 직원을 둘 수 없다")
+	void rentalSeries() throws Exception {
+		// given
+		Map<String, Object> body = new java.util.HashMap<>(Map.of(
+			"institutionId", sun.getId(), "firstDate", TODAY.toString(), "lastDate", TODAY.plusWeeks(1).toString(),
+			"daysOfWeek", List.of("MONDAY"), "startTime", "14:00", "endTime", "14:50", "classType", "RENTAL"));
+		mockMvc.perform(post("/api/v1/admin/attendance/classes").cookie(admin)
+				.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body)))
+			.andExpect(status().isCreated());
+		Long seriesId = singleSeries().getId();
+		LoginMemberResponse staff = register("1", MemberRole.STAFF);
+
+		// then
+		mockMvc.perform(get("/api/v1/admin/attendance/series/unassigned").cookie(admin))
+			.andExpect(jsonPath("$.data.length()").value(0));
+		suggestions(seriesId)
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.error.code").value("E024"));
+		mockMvc.perform(get("/api/v1/admin/attendance/series/{id}", seriesId).cookie(admin))
+			.andExpect(jsonPath("$.data.unassignedUpcomingCount").value(0));
+		editSeries(seriesId, TODAY.plusWeeks(1), staff.id())
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.code").value("E026"));
+		editSeries(seriesId, TODAY.plusWeeks(2), null).andExpect(status().isOk());
 	}
 
 	@Test
@@ -492,9 +564,14 @@ class ClassSeriesIntegrationTest {
 	}
 
 	private ResultActions assignSeries(Long seriesId, Long staffId) throws Exception {
+		return assignSeries(seriesId, staffId, false);
+	}
+
+	private ResultActions assignSeries(Long seriesId, Long staffId, boolean warningsAcknowledged) throws Exception {
 		return mockMvc.perform(put("/api/v1/admin/attendance/series/{id}/staff", seriesId).cookie(admin)
 			.contentType(MediaType.APPLICATION_JSON)
-			.content(objectMapper.writeValueAsString(Map.of("staffId", staffId))));
+			.content(objectMapper.writeValueAsString(Map.of("staffId", staffId,
+				"warningsAcknowledged", warningsAcknowledged))));
 	}
 
 	private ResultActions saveInstitution(Institution target, String name, double latitude) throws Exception {

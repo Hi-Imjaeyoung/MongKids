@@ -26,6 +26,7 @@ import lombok.NoArgsConstructor;
 /**
  * 직원에게 할당된 날짜별 수업 한 회 (EMP-FR-004). 수업 시작·종료 기록은 이 수업마다 1건이다.
  * 담당 직원은 비워 둘 수 있다(미정, EMP-FR-021). 미정 수업은 직원 화면·하루 시작·종료 판정에 들어가지 않는다.
+ * 교구 대여(EMP-FR-004)는 담당 직원이 없는 유형이라 미정 수업이 아니다.
  */
 @Entity
 @Table(
@@ -62,7 +63,7 @@ public class ClassSession extends BaseTimeEntity {
 	@Column(length = 50)
 	private String target;
 
-	// 정기 수업 / 행사·특별활동 (EMP-FR-004)
+	// 정기 수업 / 행사·특별활동 / 보강 / 수업 시연 / 교구 대여 (EMP-FR-004)
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, columnDefinition = "varchar(20)")
 	private ClassType classType;
@@ -89,8 +90,13 @@ public class ClassSession extends BaseTimeEntity {
 		return staff != null && staff.getId().equals(memberId);
 	}
 
+	// 직원 미정 (EMP-FR-021). 담당 직원이 없는 교구 대여는 미정이 아니다
 	public boolean isUnassigned() {
-		return staff == null;
+		return staff == null && classType.needsStaff();
+	}
+
+	public boolean hasStaff() {
+		return staff != null;
 	}
 
 	/**

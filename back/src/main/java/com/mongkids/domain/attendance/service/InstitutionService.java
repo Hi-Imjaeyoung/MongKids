@@ -194,7 +194,7 @@ public class InstitutionService {
 
 	private static UpcomingClass toUpcomingClass(UpcomingSession session) {
 		return new UpcomingClass(session.getClassDate(), session.getStartTime(), session.getEndTime(),
-			session.getStaffId() == null);
+			session.getStaffId() == null && session.getClassType().needsStaff());
 	}
 
 	Institution getInstitution(Long institutionId) {

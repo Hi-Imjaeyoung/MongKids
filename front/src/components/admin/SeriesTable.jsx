@@ -1,10 +1,9 @@
-import { classTypes, eventTag, seriesAdmin } from '../../data/attendanceAdminContent'
-import AdminBadge from './AdminBadge'
+import { seriesAdmin } from '../../data/attendanceAdminContent'
+import { ClassTypeTag } from './ClassTypeTag'
 import { seriesDays, seriesTitle, timeRange } from './seriesFormat'
 import './ClassSessionTable.css'
 import './SeriesTable.css'
 
-const REGULAR_LABEL = classTypes.find((type) => type.id === 'REGULAR').label
 
 // 직원 미정 정기 수업 표 (EMP-SCR-007). items는 UnassignedSeriesResponse[].
 // 줄을 누르면 onSelect(seriesId). selectedId인 줄을 강조한다
@@ -40,13 +39,7 @@ function SeriesTable({ items, selectedId, onSelect }) {
                   >
                     <strong>{title}</strong>
                     <span className="series-table__sub">
-                      {series.classType === 'EVENT' ? (
-                        <AdminBadge tone="purple" shape="tag">
-                          {eventTag}
-                        </AdminBadge>
-                      ) : (
-                        REGULAR_LABEL
-                      )}
+                      <ClassTypeTag classType={series.classType} short showRegular />
                     </span>
                   </button>
                 </td>

@@ -27,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mongkids.domain.attendance.dto.AdminClassSessionResponse;
 import com.mongkids.domain.attendance.dto.ClassSeriesResponse;
-import com.mongkids.domain.attendance.dto.ClassSessionAssignRequest;
 import com.mongkids.domain.attendance.dto.SeriesEditRequest;
 import com.mongkids.domain.attendance.dto.SeriesEditResponse;
 import com.mongkids.domain.attendance.dto.SeriesStaffAssignRequest;
@@ -61,6 +60,7 @@ import lombok.RequiredArgsConstructor;
  * 정기 수업(묶음) 단위 담당 직원 추천·배정 (EMP-FR-022, EMP-SCR-007)과 묶음 수정 (EMP-FR-026).
  * 대상은 묶음의 오늘 이후 미정 회차다. 지난 미정 회차는 기존처럼 한 회씩 배정한다(EMP-FR-021).
  * 직원의 출발지·귀가지는 보지 않는다. 그날 첫·마지막 수업이면 그쪽 이동은 계산하지 않는다.
+ * 배정 불가 직원도 관리자가 경고를 확인하면 배정할 수 있고, 이 배정에서만 시간 겹침을 허용한다 (사용자 결정 2026-12-07).
  */
 @Service
 @Transactional(readOnly = true)
@@ -118,12 +118,45 @@ public class ClassSeriesService {
 		ClassSeries series = getSeries(seriesId);
 		LocalDateTime now = LocalDateTime.now(clock);
 		List<ClassSession> targets = getUpcomingTargets(seriesId, now);
-		LocalDate weekStart = targets.get(0).getClassDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-		LocalDate weekEnd = targets.get(targets.size() - 1).getClassDate()
-			.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+		LocalDate weekStart = weekStartOf(targets);
+		LocalDate weekEnd = weekEndOf(targets);
 		int weekCount = (int)((ChronoUnit.DAYS.between(weekStart, weekEnd) + 1) / DAYS_PER_WEEK);
 
-		List<Member> staffs = memberService.getActiveStaffs();
+		List<Candidate> ranked = new ArrayList<>();
+		List<Unavailable> unavailable = new ArrayList<>();
+		List<Evaluation> candidates = new ArrayList<>();
+		for (Evaluation evaluation : evaluateStaffs(memberService.getActiveStaffs(), targets, now)) {
+			if (evaluation.reasons().isEmpty()) {
+				candidates.add(evaluation);
+			} else {
+				unavailable.add(new Unavailable(evaluation.staff().getId(), evaluation.staff().getName(),
+					evaluation.reasons()));
+			}
+		}
+		candidates.sort(Comparator.comparingLong(Evaluation::classCount)
+			.thenComparingLong(Evaluation::extraTravelSum)
+			.thenComparing(evaluation -> evaluation.staff().getName())
+			.thenComparing(evaluation -> evaluation.staff().getId()));
+		for (int i = 0; i < candidates.size(); i++) {
+			Evaluation evaluation = candidates.get(i);
+			ranked.add(new Candidate(i + 1, evaluation.staff().getId(), evaluation.staff().getName(),
+				evaluation.classCount(), round1((double)evaluation.classCount() / weekCount),
+				round1((double)evaluation.extraTravelSum() / targets.size()), evaluation.extraTravelMax(),
+				evaluation.neighbors()));
+		}
+		ClassSession last = targets.get(targets.size() - 1);
+		return new SeriesStaffSuggestionResponse(
+			UnassignedSeriesResponse.of(series, targets.size(), targets.get(0).getClassDate(), last.getClassDate()),
+			weekCount, ranked, unavailable);
+	}
+
+	/**
+	 * 직원마다 오늘 이후 미정 회차에 넣어 본 결과(배정 불가 사유, 추천 값). 직원 순서는 그대로다.
+	 * 처음 쓰는 구간은 길찾기로 이동 시간을 조회해 저장한다.
+	 */
+	private List<Evaluation> evaluateStaffs(List<Member> staffs, List<ClassSession> targets, LocalDateTime now) {
+		LocalDate weekStart = weekStartOf(targets);
+		LocalDate weekEnd = weekEndOf(targets);
 		Map<Long, List<ClassSession>> sessionsByStaff = staffs.isEmpty() ? Map.of()
 			: classSessionRepository.findByStaffIdInAndClassDateBetween(
 					staffs.stream().map(Member::getId).toList(), weekStart, weekEnd).stream()
@@ -148,52 +181,48 @@ public class ClassSeriesService {
 		boolean includesToday = targets.stream().anyMatch(target -> target.getClassDate().equals(today));
 
 		// 2단계: 직원별로 조건을 확인하고 추천 값을 계산한다
-		List<Evaluation> candidates = new ArrayList<>();
-		List<Unavailable> unavailable = new ArrayList<>();
+		List<Evaluation> evaluations = new ArrayList<>();
 		for (Member staff : staffs) {
 			boolean lockedToday = includesToday && dayStartRepository.existsByStaffIdAndWorkDate(staff.getId(), today);
-			Evaluation evaluation = evaluate(staff, placements.get(staff.getId()), minutes, lockedToday, today,
-				sessionsByStaff.getOrDefault(staff.getId(), List.of()).size());
-			if (evaluation.reasons().isEmpty()) {
-				candidates.add(evaluation);
-			} else {
-				unavailable.add(new Unavailable(staff.getId(), staff.getName(), evaluation.reasons()));
-			}
+			evaluations.add(evaluate(staff, placements.get(staff.getId()), minutes, lockedToday, today,
+				sessionsByStaff.getOrDefault(staff.getId(), List.of()).size()));
 		}
-		candidates.sort(Comparator.comparingLong(Evaluation::classCount)
-			.thenComparingLong(Evaluation::extraTravelSum)
-			.thenComparing(evaluation -> evaluation.staff().getName())
-			.thenComparing(evaluation -> evaluation.staff().getId()));
+		return evaluations;
+	}
 
-		List<Candidate> ranked = new ArrayList<>();
-		for (int i = 0; i < candidates.size(); i++) {
-			Evaluation evaluation = candidates.get(i);
-			ranked.add(new Candidate(i + 1, evaluation.staff().getId(), evaluation.staff().getName(),
-				evaluation.classCount(), round1((double)evaluation.classCount() / weekCount),
-				round1((double)evaluation.extraTravelSum() / targets.size()), evaluation.extraTravelMax(),
-				evaluation.neighbors()));
-		}
-		ClassSession last = targets.get(targets.size() - 1);
-		return new SeriesStaffSuggestionResponse(
-			UnassignedSeriesResponse.of(series, targets.size(), targets.get(0).getClassDate(), last.getClassDate()),
-			weekCount, ranked, unavailable);
+	private static LocalDate weekStartOf(List<ClassSession> targets) {
+		return targets.get(0).getClassDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+	}
+
+	private static LocalDate weekEndOf(List<ClassSession> targets) {
+		return targets.get(targets.size() - 1).getClassDate().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
 	}
 
 	/**
 	 * 오늘 이후 미정 회차를 직원 한 명에게 배정하고 정기 수업의 담당 직원도 바꾼다.
-	 * 겹침·하루 시작 잠금 검사는 일괄 배정(EMP-FR-021)과 같고, 하나라도 걸리면 하나도 배정하지 않는다.
+	 * 추천에서 배정 불가 사유(시간 겹침·이동 시간 부족)가 있는 직원은 경고 확인 표시가 있어야 배정하고,
+	 * 확인했으면 시간 겹침도 허용한다(이 배정에서만, 사용자 결정 2026-12-07). 하루 시작 잠금은 언제나 지키고,
+	 * 하나라도 걸리면 하나도 배정하지 않는다.
 	 */
 	@Transactional
 	public List<AdminClassSessionResponse> assignStaff(Long adminId, Long seriesId, SeriesStaffAssignRequest request) {
 		memberService.validateAdmin(adminId);
 		ClassSeries series = getSeries(seriesId);
-		List<Long> ids = getUpcomingTargets(seriesId, LocalDateTime.now(clock)).stream()
-			.map(ClassSession::getId)
-			.toList();
-		List<AdminClassSessionResponse> assigned = classSessionService.assignStaff(adminId,
-			new ClassSessionAssignRequest(ids, request.staffId()));
-		series.assignStaff(memberService.getActiveMember(request.staffId()));
+		Member staff = classSessionService.getAssignableStaff(request.staffId());
+		LocalDateTime now = LocalDateTime.now(clock);
+		List<ClassSession> targets = getUpcomingTargets(seriesId, now);
+		if (!request.warningsAcknowledged() && hasWarnings(evaluateStaffs(List.of(staff), targets, now).get(0))) {
+			throw new BusinessException(ErrorCode.SERIES_ASSIGN_WARNING_UNCONFIRMED);
+		}
+		List<AdminClassSessionResponse> assigned = classSessionService.assignStaff(
+			targets.stream().map(ClassSession::getId).toList(), staff, request.warningsAcknowledged());
+		series.assignStaff(staff);
 		return assigned;
+	}
+
+	// 경고로 확인받을 사유. 하루 시작 잠금은 확인해도 배정할 수 없어 배정 때 그대로 거절한다
+	private static boolean hasWarnings(Evaluation evaluation) {
+		return evaluation.reasons().stream().anyMatch(reason -> reason.type() != ReasonType.DAY_LOCKED);
 	}
 
 	/**
@@ -247,6 +276,7 @@ public class ClassSeriesService {
 			|| maxLastDate(series).isBefore(lastDate)) {
 			throw new BusinessException(ErrorCode.INVALID_SERIES_LAST_DATE);
 		}
+		ClassSessionService.validateRentalStaff(series.getClassType(), request.staffId());
 		Member staff = request.staffId() == null ? null : classSessionService.getAssignableStaff(request.staffId());
 		Long staffId = staff == null ? null : staff.getId();
 		boolean staffChanged = !Objects.equals(staffId, staffIdOf(series.getStaff()));

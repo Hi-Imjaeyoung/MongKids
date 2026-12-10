@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { classSessionAdmin, classTypes, daysOfWeek, longDateLabel } from '../../data/attendanceAdminContent'
+import { classSessionAdmin, classTypeOf, classTypes, daysOfWeek, longDateLabel } from '../../data/attendanceAdminContent'
 import { repeatDates, toTimeInput } from './attendanceAdminFormat'
 import './AdminForm.css'
 import './ClassSessionForm.css'
@@ -57,6 +57,8 @@ function ClassSessionForm({
   const toggleDay = (id) =>
     change({ days: form.days.includes(id) ? form.days.filter((day) => day !== id) : [...form.days, id] })
 
+  // 교구 대여는 담당 직원 칸을 숨기고 직원 없이 저장한다 (EMP-FR-004)
+  const noStaff = Boolean(classTypeOf(form.classType).noStaff)
   const dayIndexes = daysOfWeek.filter((day) => form.days.includes(day.id)).map((day) => day.index)
   const dates = editing ? [form.firstDate] : repeatDates(form.firstDate, form.lastDate, dayIndexes)
   const dayLabels = daysOfWeek
@@ -72,7 +74,7 @@ function ClassSessionForm({
     }
     const common = {
       institutionId: Number(form.institutionId),
-      staffId: form.staffId ? Number(form.staffId) : null,
+      staffId: form.staffId && !noStaff ? Number(form.staffId) : null,
       startTime: form.startTime,
       endTime: form.endTime,
       target: form.target.trim() || null,
@@ -93,7 +95,7 @@ function ClassSessionForm({
     <form className="admin-card class-session-form" aria-label={text.formLabel} onSubmit={submit}>
       <h2 className="admin-card__title">{editing ? text.editTitle : text.createTitle}</h2>
       {institutions.length === 0 && <p className="admin-callout admin-callout--warn">{text.noInstitution}</p>}
-      {staffs.length === 0 && <p className="admin-callout admin-callout--warn">{text.noStaff}</p>}
+      {staffs.length === 0 && !noStaff && <p className="admin-callout admin-callout--warn">{text.noStaff}</p>}
 
       <div className="admin-form__field">
         <label className="admin-form__label" htmlFor="session-institution">
@@ -114,25 +116,27 @@ function ClassSessionForm({
           ))}
         </select>
       </div>
-      <div className="admin-form__field">
-        <label className="admin-form__label" htmlFor="session-staff">
-          {text.staff}
-        </label>
-        <select
-          id="session-staff"
-          className="admin-form__input"
-          value={form.staffId}
-          onChange={(event) => change({ staffId: event.target.value })}
-        >
-          <option value="">{text.staffNone}</option>
-          {staffs.map((staff) => (
-            <option key={staff.id} value={staff.id}>
-              {staff.name}
-            </option>
-          ))}
-        </select>
-        <span className="admin-form__hint">{text.staffHint}</span>
-      </div>
+      {!noStaff && (
+        <div className="admin-form__field">
+          <label className="admin-form__label" htmlFor="session-staff">
+            {text.staff}
+          </label>
+          <select
+            id="session-staff"
+            className="admin-form__input"
+            value={form.staffId}
+            onChange={(event) => change({ staffId: event.target.value })}
+          >
+            <option value="">{text.staffNone}</option>
+            {staffs.map((staff) => (
+              <option key={staff.id} value={staff.id}>
+                {staff.name}
+              </option>
+            ))}
+          </select>
+          <span className="admin-form__hint">{text.staffHint}</span>
+        </div>
+      )}
       <div className="admin-form__field">
         <label className="admin-form__label" htmlFor="session-target">
           {text.target}
@@ -161,7 +165,7 @@ function ClassSessionForm({
             </option>
           ))}
         </select>
-        <span className="admin-form__hint">{text.classTypeHint}</span>
+        <span className="admin-form__hint">{noStaff ? text.rentalStaffHint : text.classTypeHint}</span>
       </div>
 
       {editing ? (

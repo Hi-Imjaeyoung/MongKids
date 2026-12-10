@@ -303,12 +303,12 @@ erDiagram
 |---|---|---|---|
 | id | BIGINT | PK | |
 | institution_id | BIGINT | NOT NULL, FK → institution.id | |
-| staff_id | BIGINT | NULL, FK → member.id | 담당 직원. NULL이면 직원 미정(EMP-FR-021): 직원 화면·하루 시작·종료 판정에 들어가지 않는다. 운영 DDL `back/docs/sql/2026-11-unassigned-class-session-ddl.sql` |
+| staff_id | BIGINT | NULL, FK → member.id | 담당 직원. NULL이면 직원 미정(EMP-FR-021): 직원 화면·하루 시작·종료 판정에 들어가지 않는다. 교구 대여(`class_type = 'RENTAL'`)는 늘 NULL이고 미정이 아니다. 운영 DDL `back/docs/sql/2026-11-unassigned-class-session-ddl.sql` |
 | class_date | DATE | NOT NULL | |
 | start_time | TIME | NOT NULL | |
 | end_time | TIME | NOT NULL | |
 | target | VARCHAR(50) | NULL | 대상(반) |
-| class_type | VARCHAR(20) | NOT NULL, DEFAULT 'REGULAR' | `REGULAR`(정기 수업)·`EVENT`(행사·특별활동, EMP-FR-004). 행사 장소는 `institution`에 기관처럼 등록. 운영 DDL `back/docs/sql/2026-11-class-type-ddl.sql` |
+| class_type | VARCHAR(20) | NOT NULL, DEFAULT 'REGULAR' | `REGULAR`(정기 수업)·`EVENT`(행사·특별활동)·`MAKEUP`(보강)·`DEMO`(수업 시연)·`RENTAL`(교구 대여, `staff_id` NULL, #138) (EMP-FR-004). 값 추가는 DDL 없음. 행사 장소는 `institution`에 기관처럼 등록. 운영 DDL `back/docs/sql/2026-11-class-type-ddl.sql` |
 | series_id | BIGINT | NULL, FK → class_series.id | 반복 등록한 정기 수업(EMP-FR-024). 정기 수업 도입 전에 등록한 수업은 NULL(옮기지 않음). 운영 DDL `back/docs/sql/2026-11-class-series-ddl.sql` |
 
 - 수업 1행 = 한 날짜의 한 회. 관리자가 기간(최대 1년)·요일로 반복 등록하면 `class_series` 1행과 날짜마다 수업 행을 만든다(EMP-FR-004·024). 한 회 수정은 그 행만 바꾸고 `class_series`는 그대로 둔다. 수업 단위 시작·종료 기록이나 시도 로그가 있는 행은 수정·삭제하지 않고, 그 직원·날짜에 `day_start`가 있으면 그날 수업은 추가·수정·삭제하지 않는다(첫·마지막 기관이 바뀌지 않게).
@@ -322,7 +322,7 @@ erDiagram
 | institution_id | BIGINT | NOT NULL, FK → institution.id | |
 | staff_id | BIGINT | NULL, FK → member.id | 담당 직원. NULL이면 미정. 묶음 단위 배정(EMP-FR-022)·묶음 수정(EMP-FR-026) 때 바뀐다 |
 | target | VARCHAR(50) | NULL | 대상(반) |
-| class_type | VARCHAR(20) | NOT NULL | `REGULAR`·`EVENT` |
+| class_type | VARCHAR(20) | NOT NULL | `REGULAR`·`EVENT`·`MAKEUP`·`DEMO`·`RENTAL` |
 | days_of_week | VARCHAR(70) | NOT NULL | 요일 이름을 쉼표로 이은 값 (`MONDAY,WEDNESDAY`) |
 | start_time, end_time | TIME | NOT NULL | |
 | first_date, last_date | DATE | NOT NULL | 반복 등록 기간. `last_date`는 묶음 수정(EMP-FR-026)으로 늘리거나 줄인다(시작일부터 최대 1년) |

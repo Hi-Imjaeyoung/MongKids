@@ -44,6 +44,19 @@
   color: var(--purple-text);
 }
 
+/* 수업 유형 태그 (보강·수업 시연, EMP-FR-004) */
+.admin-badge--sky {
+  background: var(--sky-soft);
+  color: var(--blue-text);
+  box-shadow: inset 0 0 0 1px var(--blue-soft);
+}
+
+.admin-badge--cream {
+  background: var(--cream);
+  color: var(--yellow-text);
+  box-shadow: inset 0 0 0 1px var(--yellow);
+}
+
 .admin-badge--dark {
   background: var(--text);
   color: var(--bg);

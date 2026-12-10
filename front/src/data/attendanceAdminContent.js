@@ -17,12 +17,16 @@ export const longDateLabel = (isoDate) => {
   return `${month}월 ${day}일(${WEEKDAYS[new Date(year, month - 1, day).getDay()]})`
 }
 
-// 수업 유형 (EMP-FR-004). 행사 장소는 기관과 같이 등록한다
+// 수업 유형 (EMP-FR-004). 행사 장소는 기관과 같이 등록한다.
+// tag·tone: 표·캘린더의 유형 태그(정기 수업은 태그 없이 글자만). 교구 대여는 담당 직원이 없다(noStaff, 2026-12-07)
 export const classTypes = [
-  { id: 'REGULAR', label: '정기 수업' },
-  { id: 'EVENT', label: '행사·특별활동' },
+  { id: 'REGULAR', label: '정기 수업', tag: '정기', tone: null },
+  { id: 'EVENT', label: '행사·특별활동', tag: '행사', tone: 'purple' },
+  { id: 'MAKEUP', label: '보강', tag: '보강', tone: 'sky' },
+  { id: 'DEMO', label: '수업 시연', tag: '시연', tone: 'cream' },
+  { id: 'RENTAL', label: '교구 대여', tag: '교구 대여', tone: 'dark', noStaff: true },
 ]
-export const eventTag = '행사'
+export const classTypeOf = (id) => classTypes.find((type) => type.id === id) ?? classTypes[0]
 
 // 백엔드 DayOfWeek 순서(월~일)
 export const daysOfWeek = [
@@ -171,7 +175,7 @@ export const seriesAdmin = {
   empty: '오늘 이후 직원 미정 수업이 남은 정기 수업이 없어요.',
   singleHint:
     '한 회만 다른 직원에게 맡기거나 지난 미정 수업을 배정하려면 "전체 수업"이나 근무 캘린더에서 그 수업을 고쳐요. 정기 수업 기능이 생기기 전에 등록한 수업은 여기에 나오지 않아요.',
-  choose: '목록에서 정기 수업을 고르면 추천 직원을 보여 줘요.',
+  modalLabel: '담당 직원 추천',
   loading: '추천 직원을 계산하고 있어요. 처음 쓰는 기관 사이 이동 시간은 길찾기로 불러와서 조금 걸릴 수 있어요.',
   panelLabel: (title) => `${title} 담당 직원 추천`,
   facts: { schedule: '요일·시간', period: '기간', target: '배정 대상' },
@@ -189,7 +193,8 @@ export const seriesAdmin = {
     `${position}: ${item.institutionName} ${timeRange} · 차 ${item.travelMinutes}분, ${arrival} 도착${
       partial ? ` (${item.count}회)` : ''
     }`,
-  unavailableTitle: (count) => `배정할 수 없는 직원 ${count}명`,
+  unavailableTitle: (count) => `배정 불가 사유가 있는 직원 ${count}명`,
+  unavailableHint: '사유를 확인하고 고를 수 있어요. 오늘 하루 시작 기록이 있는 직원은 고를 수 없어요.',
   reasons: {
     OVERLAP: (reason) => `${reason.count}회 시간 겹침`,
     TRAVEL_SHORT: (reason) => `${reason.count}회 이동 시간 부족`,
@@ -203,6 +208,15 @@ export const seriesAdmin = {
   },
   dates: (labels, rest) => `${labels.join(', ')}${rest > 0 ? ` 외 ${rest}회` : ''}`,
   submit: (name, count) => `${name}님에게 ${count}회 배정`,
+  submitWarned: (name, count) => `${name}님에게 ${count}회 배정 (경고 확인)`,
+  // 배정 불가 직원 배정 전 경고 확인 (EMP-FR-022, 사용자 결정 2026-12-07)
+  warning: {
+    title: (name) => `${name}님에게 배정할까요?`,
+    lead: (title, count) => `${title} 오늘 이후 미정 수업 ${count}회를 배정하면 아래 문제가 그대로 남아요.`,
+    note: '시간이 겹치는 수업은 두 수업 모두 그대로 남아요. 필요하면 배정한 뒤 수업을 한 회씩 고쳐 주세요.',
+    back: '다른 직원 고르기',
+    submit: (name, count) => `경고를 확인했어요, ${name}님에게 ${count}회 배정`,
+  },
   assigned: (count, name) => `수업 ${count}회를 ${name}님에게 배정했어요.`,
   travelNote: '이동 시간은 기관 사이 자동차 길찾기(추천 경로) 기준이에요. 직원 집에서 오가는 시간은 계산하지 않아요.',
   // 정기 수업 정보 (기관 표의 정기 수업 칸에서 엶, EMP-SCR-006)
@@ -310,7 +324,9 @@ export const classSessionAdmin = {
   assigned: (count, name) => `수업 ${count}회를 ${name}님에게 배정했어요.`,
   target: '대상 (반)',
   classType: '수업 유형',
-  classTypeHint: '행사·특별활동 장소도 기관 메뉴에서 기관처럼 등록해 고르면 돼요',
+  classTypeHint: '행사·특별활동 장소도 기관 메뉴에서 기관처럼 등록해 고르면 돼요. 보강은 이 유형으로 한 회 등록해요',
+  rentalStaffHint: '교구 대여는 담당 직원 없이 기관·날짜·시간만 저장해요. 직원 화면·담당 직원 추천에는 나오지 않아요',
+  noStaffLabel: '담당 없음',
   period: '기간',
   firstDate: '첫날',
   lastDate: '마지막 날',
@@ -480,8 +496,8 @@ export const workCalendarAdmin = {
     { label: '승인 대기', tone: 'yellow' },
     { label: '반려', tone: 'red' },
     { label: '수업 종료', tone: 'green' },
-    { label: '행사 · 특별활동 포함', tone: 'purple' },
   ],
+  typeLegendLabel: '수업 유형 태그',
   // 칸 배지. 월간은 칸이 좁아 짧은 이름을 쓴다. 앞으로 날짜의 시작 전은 `예정`
   statuses: {
     NOT_STARTED: { label: '시작 전', short: '시작 전', tone: 'gray' },
@@ -529,11 +545,17 @@ export const workCalendarAdmin = {
     assigned: '할당 수업',
     regular: '정기',
     events: '행사·특별활동',
+    makeups: '보강',
+    demos: '수업 시연',
     completed: '수업 종료',
     pending: '승인 대기',
     rejected: '반려',
   },
-  eventCount: (count) => `행사 ${count}`,
+  typeCount: (tag, count) => `${tag} ${count}`,
+  // 교구 대여 줄 (EMP-FR-004·017). 직원이 없어 직원별 수에는 넣지 않는다
+  rentalRow: '교구 대여',
+  rentalSum: (count) => `교구 대여 ${count}회`,
+  rentalSub: '직원 없음 · 관리자만',
   classes: (count) => `${count}개`,
   cases: (count) => `${count}건`,
   footnotes: {
@@ -543,7 +565,8 @@ export const workCalendarAdmin = {
       '이번 주: 수업 종료가 확정된 수업 수 / 이번 주 할당 수업 수',
     ],
     month: [
-      '할당 수업: 이달 전체 (앞으로 예정 포함), 정기 / 행사·특별활동으로 나눠 표시',
+      '할당 수업: 이달 전체 (앞으로 예정 포함), 정기 / 행사·특별활동 / 보강 / 수업 시연으로 나눠 표시',
+      '교구 대여: 담당 직원이 없어 직원별 합계에 넣지 않고 달력 날짜 칸에만 표시',
       '수업 종료: 하루 종료가 확정된 날의 수업 수',
       '승인 대기 · 반려: 하루 시작·종료 건수',
     ],

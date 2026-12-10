@@ -134,6 +134,50 @@
   font-size: 14px;
 }
 
+/* 모달 안에서는 모달 상자가 테두리 역할을 한다 */
+.admin-modal__dialog > .series-suggestion {
+  padding: 24px;
+  padding-top: 20px;
+  border: 0;
+  border-radius: inherit;
+}
+
+.admin-modal__dialog > .series-suggestion .series-suggestion__title {
+  padding-right: 44px;
+}
+
+/* 배정 불가 직원: 경고를 확인하면 고를 수 있다 (EMP-FR-022, 2026-12-07) */
+.series-suggestion__option--warn {
+  grid-template-columns: 18px 28px minmax(0, 1fr);
+  background: var(--bg-soft);
+}
+
+.series-suggestion__option--warn.series-suggestion__option--on {
+  border-color: var(--danger);
+}
+
+.series-suggestion__option--disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.series-suggestion__rank--warn {
+  background: var(--bg);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+
+.series-suggestion__option--warn.series-suggestion__option--on .series-suggestion__rank--warn {
+  background: var(--danger);
+  color: var(--bg);
+}
+
+.series-suggestion__reason {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
 .series-suggestion__unavailable {
   display: flex;
   flex-direction: column;
@@ -163,4 +207,9 @@
     grid-column: 3;
     align-items: flex-start;
   }
+}
+
+/* 모달 안 불러오는 중·오류 안내 */
+.admin-modal__dialog > .admin-notice {
+  padding: 24px 56px 24px 24px;
 }

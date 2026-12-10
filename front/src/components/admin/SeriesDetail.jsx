@@ -1,8 +1,7 @@
-import { classTypes, longDateLabel, seriesAdmin } from '../../data/attendanceAdminContent'
+import { classSessionAdmin, classTypeOf, longDateLabel, seriesAdmin } from '../../data/attendanceAdminContent'
 import { seriesDays, seriesTitle, timeRange } from './seriesFormat'
 import './AdminForm.css'
 
-const CLASS_TYPE_LABELS = Object.fromEntries(classTypes.map((type) => [type.id, type.label]))
 
 // 정기 수업 정보 (EMP-FR-024, EMP-SCR-006 기관 표). series는 ClassSeriesResponse.
 // onEdit()으로 정기 수업 수정(EMP-FR-026), onClose()로 닫는다
@@ -19,7 +18,7 @@ function SeriesDetail({ series, onEdit, onClose }) {
         <dt>{text.fields.target}</dt>
         <dd>{series.target ?? text.none}</dd>
         <dt>{text.fields.classType}</dt>
-        <dd>{CLASS_TYPE_LABELS[series.classType] ?? CLASS_TYPE_LABELS.REGULAR}</dd>
+        <dd>{classTypeOf(series.classType).label}</dd>
         <dt>{text.fields.schedule}</dt>
         <dd>
           {seriesDays(series.daysOfWeek)} {timeRange(series)}
@@ -29,7 +28,10 @@ function SeriesDetail({ series, onEdit, onClose }) {
           {longDateLabel(series.firstDate)} ~ {longDateLabel(series.lastDate)}
         </dd>
         <dt>{text.fields.staff}</dt>
-        <dd>{series.staffName ?? seriesAdmin.edit.staffNone}</dd>
+        <dd>
+          {series.staffName ??
+            (classTypeOf(series.classType).noStaff ? classSessionAdmin.noStaffLabel : seriesAdmin.edit.staffNone)}
+        </dd>
         <dt>{text.fields.upcoming}</dt>
         <dd>{text.upcoming(series.upcomingCount, series.unassignedUpcomingCount)}</dd>
       </dl>
