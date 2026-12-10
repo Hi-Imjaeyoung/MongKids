@@ -82,7 +82,13 @@ public class LabPostService {
 
 	public LabPostDetailResponse getLabPost(Long labPostId) {
 		LabPost labPost = getActiveLabPost(labPostId);
-		return LabPostDetailResponse.of(labPost, contentSanitizer.render(labPost.getContent(), fileStorage::getUrl));
+		// 같은 분류의 더 최신·더 오래된 글 각각 최대 2개 (하단 썸네일). 연구소는 비로그인 제한이 없다 (FR-008, FR-012)
+		LabCategory category = labPost.getCategory();
+		List<LabPost> newer = labPostRepository.findNewer(category, labPost.getId(), PostService.NEIGHBORS);
+		List<LabPost> older = labPostRepository.findOlder(category, labPost.getId(), PostService.NEIGHBORS);
+		return LabPostDetailResponse.of(labPost, contentSanitizer.render(labPost.getContent(), fileStorage::getUrl),
+			PostService.neighbors(newer, fileStorage::getUrl, index -> false),
+			PostService.neighbors(older, fileStorage::getUrl, index -> false));
 	}
 
 	/**

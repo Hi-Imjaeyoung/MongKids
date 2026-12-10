@@ -89,6 +89,30 @@ class PostRepositoryTest {
 		assertThat(postRepository.findByIdAndDeletedAtIsNull(post.getId())).isEmpty();
 	}
 
+	@Test
+	@DisplayName("이전·다음 글은 같은 분류에서 삭제 글을 빼고 목록 최신순 바로 앞·뒤 글이다 (작성 시각이 같으면 id 순)")
+	void findNewerAndOlder_sameCategoryNeighbors() {
+		// given: 한 트랜잭션에서 만들어 작성 시각이 같을 수 있다 → 같으면 id로 순서를 정한다
+		Post oldest = persistPost(PostCategory.GENERAL, "가장 오래된 글");
+		Post deleted = persistPost(PostCategory.GENERAL, "삭제된 글");
+		persistPost(PostCategory.NEWS, "다른 분류");
+		Post middle = persistPost(PostCategory.GENERAL, "가운데 글");
+		Post newest = persistPost(PostCategory.GENERAL, "가장 최신 글");
+		deleted.delete();
+		em.flush();
+		em.clear();
+		PageRequest one = PageRequest.of(0, 1);
+
+		// when & then
+		assertThat(postRepository.findNewer(PostCategory.GENERAL, middle.getId(), one))
+			.extracting(Post::getId).containsExactly(newest.getId());
+		assertThat(postRepository.findOlder(PostCategory.GENERAL, middle.getId(), one))
+			.extracting(Post::getId).containsExactly(oldest.getId());
+		assertThat(postRepository.findNewer(PostCategory.GENERAL, newest.getId(), one)).isEmpty();
+		assertThat(postRepository.findOlder(PostCategory.GENERAL, oldest.getId(), one)).isEmpty();
+		assertThat(postRepository.countNewer(PostCategory.GENERAL, oldest.getId())).isEqualTo(2);
+	}
+
 	private Post persistPost(PostCategory category, String title) {
 		return em.persist(Post.builder().member(member).category(category).title(title).content("본문").build());
 	}

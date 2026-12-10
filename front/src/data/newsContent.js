@@ -1,9 +1,9 @@
 // 수업 현장(SCR-006) 화면 문구
 
+// 연구소 히어로와 같은 형태 (2026-12-10): 영문 소제목은 홈 수업 현장 섹션과 같은 CLASSROOM STORIES
 export const newsHero = {
-  eyebrow: '수업 현장',
+  eyebrow: 'CLASSROOM STORIES',
   title: '아이들이 신나게 뛰노는 현장',
-  highlight: '신나게 뛰노는',
   description: '몽키즈의 수업과 행사 현장, 새로운 소식을 사진과 함께 만나보세요.',
 }
 
@@ -39,6 +39,10 @@ export const newsDetail = {
   cardPrev: '이전 사진',
   cardNext: '다음 사진',
   cardGoTo: (index) => `${index}번째 사진 보기`,
+  // 하단 썸네일: 같은 분류에서 지금 글을 가운데에 둔 이전(더 최신)·다음(더 오래된) 글 3개 (2026-12-10). 수업 현장·연구소 공용
+  neighborHeading: '이전·다음 글',
+  neighborTags: { newer: '이전 글', current: '지금 보는 글', older: '다음 글' },
+  neighborLogin: '로그인하면 더 많은 글을 볼 수 있어요.',
 }
 
 // 게시물 공감 (FR-011). 수업 현장·몽키즈 연구소 상세에서 함께 쓴다

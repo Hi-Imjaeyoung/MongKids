@@ -51,7 +51,7 @@ function withBadges(tabs, newConsultationCount, pendingStartCount) {
 // newConsultationCount: 신규 상담 건수 (FR-005). 상담 신청 메뉴에 배지로 보여 준다.
 // 수업 시작 승인 대기 건수(EMP-FR-011)는 들어올 때 한 번 불러오고, 승인 메뉴에서 처리하면 그 메뉴가 알려 준다
 function AdminPage({ member, newConsultationCount = null, onLoginClick }) {
-  usePageMeta(pageMeta.admin.title)
+  usePageMeta(pageMeta.admin.title, undefined, { noindex: true })
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = adminTabs.find((item) => item.id === searchParams.get('tab'))?.id ?? adminTabs[0].id
   const [pendingStartCount, setPendingStartCount] = useState(null)

@@ -1,0 +1,154 @@
+.post-neighbor {
+  margin-top: 48px;
+}
+
+.post-neighbor__heading {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.post-neighbor__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post-neighbor__item {
+  min-width: 0;
+}
+
+.post-neighbor__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.post-neighbor__card--current {
+  cursor: default;
+}
+
+/* 사진이 없을 때만 4:3 자리를 둔다 */
+.post-neighbor__thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 4px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+}
+
+/* 대표 사진은 목록 카드처럼 자르지 않고 원본 비율 그대로 칸 폭에 맞춘다 (사용자 요청 2026-12-10) */
+.post-neighbor__thumb--photo {
+  aspect-ratio: auto;
+  background: none;
+}
+
+.post-neighbor__card--current .post-neighbor__thumb {
+  border-color: var(--blue);
+}
+
+.post-neighbor__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 0.25s ease;
+}
+
+.post-neighbor__card:not(.post-neighbor__card--current):hover .post-neighbor__image {
+  transform: scale(1.04);
+}
+
+.post-neighbor__card:not(.post-neighbor__card--current):hover .post-neighbor__title {
+  color: var(--blue);
+}
+
+.post-neighbor__card:focus-visible {
+  outline: 3px solid var(--blue-soft);
+  outline-offset: 4px;
+  border-radius: var(--radius-lg);
+}
+
+.post-neighbor__tag {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+
+.post-neighbor__tag--current {
+  color: var(--blue-text);
+}
+
+.post-neighbor__title {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 16px;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.post-neighbor__meta {
+  font-size: 13px;
+  color: var(--text-sub);
+}
+
+/* 비로그인 4개 밖 글: 썸네일 전체를 흐리게 하고 로그인 안내를 덮는다 */
+.post-neighbor__card--locked .post-neighbor__image {
+  filter: blur(6px);
+}
+
+.post-neighbor__lock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  word-break: keep-all;
+}
+
+@media (max-width: 640px) {
+  .post-neighbor__heading {
+    font-size: 18px;
+  }
+
+  .post-neighbor__list {
+    gap: 10px;
+  }
+
+  .post-neighbor__title {
+    font-size: 14px;
+  }
+
+  .post-neighbor__tag,
+  .post-neighbor__meta {
+    font-size: 12px;
+  }
+
+  .post-neighbor__lock {
+    font-size: 11px;
+  }
+}

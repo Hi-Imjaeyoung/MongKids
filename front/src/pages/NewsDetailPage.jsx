@@ -71,6 +71,8 @@ function NewsDetailPage({ member, onLoginClick, board = newsBoard }) {
       basePath={basePath}
       categories={board.categories}
       notice={board.detailNotice}
+      member={member}
+      onLoginClick={onLoginClick}
     >
       <PostLikeButton
         member={member}

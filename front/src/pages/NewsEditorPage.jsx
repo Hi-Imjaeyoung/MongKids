@@ -14,7 +14,7 @@ import usePageMeta from './usePageMeta'
 function NewsEditorPage({ member, onLoginClick, board = newsBoard }) {
   const { getPost, createPost, updatePost, basePath } = board
   const { postId } = useParams()
-  usePageMeta(postId ? pageMeta.edit.title : pageMeta.write.title)
+  usePageMeta(postId ? pageMeta.edit.title : pageMeta.write.title, undefined, { noindex: true })
   const navigate = useNavigate()
   const [result, setResult] = useState(null)
 
