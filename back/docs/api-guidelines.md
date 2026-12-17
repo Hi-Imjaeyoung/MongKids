@@ -395,7 +395,7 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) {
 - `DashboardStatsResponse`: `{weekStart, today, members, likes, reviews, visitors}`. 이번 주는 오늘(서버 시각)이 든 주 월요일 ~ 오늘.
   - `members`·`likes`·`reviews`: `{total, weekTotal, daily}`. `total`은 지금 전체(탈퇴 회원·지운 글의 공감·지운 후기 제외, 숨긴 후기는 포함, 공감은 게시물 + 연구소 글), `weekTotal`은 이번 주 증가, `daily`는 월~일 7칸 증가 수(오늘 뒤는 0). 생성 시각(`createdAt`) 기준이라 지금 남아 있는 것만 센다.
   - `visitors`: `{total, previousTotal, daily}` | `null`. Google Analytics 4 활성 사용자(`activeUsers`) 수(NFR-007, 서버가 세지 않음). `previousTotal`은 지난주 같은 요일 범위. 설정이 비었거나 조회에 실패하면 `null`(오류로 응답하지 않고 경고 로그만).
-- GA 연동(`global/analytics`): 서비스 계정 JWT(RS256, jjwt)로 OAuth 토큰을 받아(만료 1분 전까지 재사용) Data API `runReport`를 REST로 부른다(새 의존성 없음). 설정 `app.google-analytics.{property-id, client-email, private-key}`(`GA_PROPERTY_ID`·`GA_CLIENT_EMAIL`·`GA_PRIVATE_KEY`, 키 줄바꿈은 `\n`). 서비스 계정에 그 GA4 속성 뷰어 권한이 있어야 한다.
+- GA 연동(`global/analytics`): 서비스 계정 JWT(RS256, jjwt)로 OAuth 토큰을 받아(만료 1분 전까지 재사용) Data API `runReport`를 REST로 부른다(새 의존성 없음). 설정 `app.google-analytics.{property-id, client-email, private-key}`(`GA_PROPERTY_ID`·`GA_CLIENT_EMAIL`·`GA_PRIVATE_KEY`). 키는 PEM 그대로(`\n` 줄바꿈 포함)도 읽지만, 운영 환경 파일(`load-env.sh` → systemd)에서 줄바꿈·역슬래시가 깨지지 않게 BEGIN·END 줄과 줄바꿈을 뺀 base64 본문 한 줄로 둔다([deploy-checklist.md R](../../docs/deploy-checklist.md)). 서비스 계정에 그 GA4 속성 뷰어 권한이 있어야 한다.
 - 권한: 비로그인 401 `A001`, 관리자가 아니면 403 `A002`.
 
 ## 12. 기타
