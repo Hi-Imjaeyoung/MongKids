@@ -203,6 +203,15 @@ public class ConsultationService {
 		return consultationRepository.countByStatus(ConsultationStatus.RECEIVED);
 	}
 
+	/**
+	 * 처리하지 않은(신규) 상담 신청, 최근 신청부터 (관리자 대시보드 할 일 EMP-FR-029). 권한 확인은 부르는 쪽에서 한다.
+	 */
+	public List<ConsultationSummaryResponse> getNewConsultations() {
+		return consultationRepository.findByStatusOrderByCreatedAtDescIdDesc(ConsultationStatus.RECEIVED).stream()
+			.map(ConsultationSummaryResponse::from)
+			.toList();
+	}
+
 	// 신청 저장. 커밋되면 관리자 화면의 신규 건수를 다시 보낸다 (FR-005)
 	private ConsultationCreateResponse save(Consultation consultation) {
 		Long id = consultationRepository.save(consultation).getId();

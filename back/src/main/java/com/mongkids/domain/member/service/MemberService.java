@@ -1,5 +1,6 @@
 package com.mongkids.domain.member.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.domain.PageRequest;
@@ -75,6 +76,20 @@ public class MemberService {
 		checkWithdrawable(member, provider, providerId);
 		member.withdraw();
 		memberRepository.flush();
+	}
+
+	/**
+	 * 탈퇴하지 않은 회원 수 (관리자 대시보드 EMP-FR-030). 권한 확인은 부르는 쪽에서 한다.
+	 */
+	public long countMembers() {
+		return memberRepository.countByDeletedAtIsNull();
+	}
+
+	/**
+	 * 기간 [from, to) 안에 가입한 회원의 가입 시각 (관리자 대시보드 EMP-FR-030).
+	 */
+	public List<LocalDateTime> getJoinedTimes(LocalDateTime from, LocalDateTime to) {
+		return memberRepository.findCreatedAtBetween(from, to);
 	}
 
 	private void checkWithdrawable(Member member, Provider provider, String providerId) {

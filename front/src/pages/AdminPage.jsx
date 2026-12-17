@@ -14,7 +14,8 @@ import ReviewsTab from './admin/ReviewsTab'
 import { pageMeta } from '../data/seoContent'
 import usePageMeta from './usePageMeta'
 
-// 근태 관리 메뉴(EMP-SCR-006)는 들어갈 때 불러온다 (첫 화면 번들 크기)
+// 근태 관리 메뉴(EMP-SCR-006)와 대시보드(EMP-SCR-011)는 들어갈 때 불러온다 (첫 화면 번들 크기)
+const DashboardTab = lazy(() => import('./admin/DashboardTab'))
 const WorkCalendarTab = lazy(() => import('./admin/WorkCalendarTab'))
 const ClassStartsTab = lazy(() => import('./admin/ClassStartsTab'))
 const ClassRecordsTab = lazy(() => import('./admin/ClassRecordsTab'))
@@ -23,6 +24,7 @@ const InstitutionsTab = lazy(() => import('./admin/InstitutionsTab'))
 const PrivateLessonsTab = lazy(() => import('./admin/PrivateLessonsTab'))
 
 const TAB_COMPONENTS = {
+  dashboard: DashboardTab,
   consultations: ConsultationsTab,
   reviews: ReviewsTab,
   members: MembersTab,
@@ -93,11 +95,13 @@ function AdminPage({ member, newConsultationCount = null, onLoginClick }) {
   }
 
   const TabComponent = TAB_COMPONENTS[tab]
+  const navigate = (id) => setSearchParams({ tab: id })
   const tabs = withBadges(adminTabs, newConsultationCount, pendingStartCount)
   return (
-    <AdminLayout tabs={tabs} activeTab={tab} onTabChange={(id) => setSearchParams({ tab: id })}>
+    <AdminLayout tabs={tabs} activeTab={tab} onTabChange={navigate}>
       <Suspense fallback={<AdminNotice inline message={adminPage.loading} />}>
-        <TabComponent onPendingCountChange={setPendingStartCount} />
+        {/* onNavigate: 대시보드 할 일·시간표에서 다른 메뉴로 간다 */}
+        <TabComponent onPendingCountChange={setPendingStartCount} onNavigate={navigate} />
       </Suspense>
     </AdminLayout>
   )

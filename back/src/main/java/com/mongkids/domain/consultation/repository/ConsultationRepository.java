@@ -1,5 +1,7 @@
 package com.mongkids.domain.consultation.repository;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,4 +25,7 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
 
 	// 신규 상담 건수 (FR-005). 인덱스 (status, created_at)의 앞부분만 읽는다
 	long countByStatus(ConsultationStatus status);
+
+	// 관리자 대시보드 할 일의 새 상담 (EMP-FR-029). 최근 신청부터
+	List<Consultation> findByStatusOrderByCreatedAtDescIdDesc(ConsultationStatus status);
 }

@@ -1,5 +1,6 @@
 package com.mongkids.domain.review.service;
 
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.HashSet;
 import java.util.List;
@@ -172,6 +173,20 @@ public class ReviewService {
 			review.unhide();
 		}
 		return AdminReviewResponse.of(review, fileStorage::getUrl);
+	}
+
+	/**
+	 * 지우지 않은 후기 수, 숨긴 후기 포함 (관리자 대시보드 EMP-FR-030).
+	 */
+	public long countReviews() {
+		return reviewRepository.countByDeletedAtIsNull();
+	}
+
+	/**
+	 * 기간 [from, to) 안에 쓴 후기의 작성 시각 (관리자 대시보드 EMP-FR-030).
+	 */
+	public List<LocalDateTime> getWrittenTimes(LocalDateTime from, LocalDateTime to) {
+		return reviewRepository.findCreatedAtBetween(from, to);
 	}
 
 	/**

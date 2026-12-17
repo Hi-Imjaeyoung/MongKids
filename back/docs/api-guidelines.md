@@ -379,6 +379,25 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) {
 - 없는 계획안 404 `L001`, S3에 파일이 없으면 404 `L004`. 교체·삭제로 빠진 S3 객체는 지우지 않는다.
 - 권한: 관리자 API는 비로그인 401 `A001`, 관리자가 아니면 403 `A002`.
 
+## 11-3. 관리자 대시보드 API (EMP-SCR-011, EMP-FR-029·030, #159)
+
+`/admin` 첫 화면. 이번 주 시간표는 근무 캘린더 API(`/api/v1/admin/attendance/calendar`)를 그대로 쓰고, 아래 두 칸만 이 API로 모은다. 각 도메인 서비스를 불러 합치며 따로 저장하지 않는다.
+
+| 메서드 | URL | 설명 |
+|---|---|---|
+| GET | `/api/v1/admin/dashboard/todos` | 할 일 `DashboardTodoResponse` |
+| GET | `/api/v1/admin/dashboard/stats` | 이번 주 현황 `DashboardStatsResponse` |
+
+- `DashboardTodoResponse`: `{payments, pendingDays, consultations}`. 원래 일이 처리되면 빠진다(따로 완료 표시 없음).
+  - `payments`: 입금 문자가 필요한(`paymentNeeded`) 진행 중 1:1 수업 `PrivateLessonResponse[]`, 1:1 수업 목록 순서. 완료는 기존 `POST /api/v1/admin/private-lessons/{id}/payments`.
+  - `pendingDays`: 하루 시작·종료 승인 대기 `AdminWorkDayResponse[]`(`/api/v1/admin/attendance/pending-days`와 같음).
+  - `consultations`: 처리 상태가 신규(`RECEIVED`)인 상담 `ConsultationSummaryResponse[]`, 최신순. 직원 미정 수업은 넣지 않는다(EMP-FR-029).
+- `DashboardStatsResponse`: `{weekStart, today, members, likes, reviews, visitors}`. 이번 주는 오늘(서버 시각)이 든 주 월요일 ~ 오늘.
+  - `members`·`likes`·`reviews`: `{total, weekTotal, daily}`. `total`은 지금 전체(탈퇴 회원·지운 글의 공감·지운 후기 제외, 숨긴 후기는 포함, 공감은 게시물 + 연구소 글), `weekTotal`은 이번 주 증가, `daily`는 월~일 7칸 증가 수(오늘 뒤는 0). 생성 시각(`createdAt`) 기준이라 지금 남아 있는 것만 센다.
+  - `visitors`: `{total, previousTotal, daily}` | `null`. Google Analytics 4 활성 사용자(`activeUsers`) 수(NFR-007, 서버가 세지 않음). `previousTotal`은 지난주 같은 요일 범위. 설정이 비었거나 조회에 실패하면 `null`(오류로 응답하지 않고 경고 로그만).
+- GA 연동(`global/analytics`): 서비스 계정 JWT(RS256, jjwt)로 OAuth 토큰을 받아(만료 1분 전까지 재사용) Data API `runReport`를 REST로 부른다(새 의존성 없음). 설정 `app.google-analytics.{property-id, client-email, private-key}`(`GA_PROPERTY_ID`·`GA_CLIENT_EMAIL`·`GA_PRIVATE_KEY`). 키는 PEM 그대로(`\n` 줄바꿈 포함)도 읽지만, 운영 환경 파일(`load-env.sh` → systemd)에서 줄바꿈·역슬래시가 깨지지 않게 BEGIN·END 줄과 줄바꿈을 뺀 base64 본문 한 줄로 둔다([deploy-checklist.md R](../../docs/deploy-checklist.md)). 서비스 계정에 그 GA4 속성 뷰어 권한이 있어야 한다.
+- 권한: 비로그인 401 `A001`, 관리자가 아니면 403 `A002`.
+
 ## 12. 기타
 
 - 날짜/시간: ISO-8601 (`2026-10-07T14:30:00`), 서버 타임존 `Asia/Seoul`.
