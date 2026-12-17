@@ -27,9 +27,9 @@
   font-weight: 500;
 }
 
-/* 3건까지 보이고 넘으면 칸 안에서 스크롤 (줄 높이 56px × 3 + 줄 사이·바깥 테두리) */
+/* 2건까지 보이고 넘으면 칸 안에서 스크롤 (줄 높이 56px × 2 + 테두리) */
 .dashboard-todos__rows {
-  max-height: 174px;
+  max-height: 116px;
   margin: 0;
   padding: 0;
   overflow-y: auto;
