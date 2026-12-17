@@ -8,6 +8,9 @@
   --sky-soft: #eaf6fd;
   --green: #74b944;
   --green-soft: #eef6e8;
+  /* 1:1 수업 체크 칸 (EMP-SCR-010) */
+  --green-strong: #2e7d32;
+  --green-line: #cfe3c4;
   /* 행사·특별활동 수업 표시 (근태 EMP-FR-004) */
   --purple-soft: #f1ebfb;
 

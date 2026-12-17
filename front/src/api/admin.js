@@ -215,3 +215,46 @@ export function createReviewCode(body) {
 export function revokeReviewCode(reviewCodeId) {
   return request(`/api/v1/admin/review-codes/${reviewCodeId}/revoke`, { method: 'POST' })
 }
+
+// 1:1 수업 수업비 관리 (EMP-FR-028) --------------------------------------------------
+// 항목은 PrivateLessonResponse { id, childName, staffId, staffName, daysOfWeek, startTime, endTime, startDate,
+// monthlyFee, parentRequest, instructorNote, cycleNumber, lessonCount, paymentNeeded, materialRentalUsed, makeupUsed,
+// monthsKept, lastPaidAt, ended }
+
+// 진행 중인 수업. 입금 문자 필요한 수업이 위로
+export function getPrivateLessons() {
+  return request('/api/v1/admin/private-lessons')
+}
+
+// { childName, staffId, daysOfWeek: ['TUESDAY', ...], startTime, endTime, startDate, monthlyFee }
+export function createPrivateLesson(body) {
+  return request('/api/v1/admin/private-lessons', { method: 'POST', ...jsonBody(body) })
+}
+
+export function updatePrivateLesson(lessonId, body) {
+  return request(`/api/v1/admin/private-lessons/${lessonId}`, { method: 'PUT', ...jsonBody(body) })
+}
+
+// { parentRequest, instructorNote, materialRentalUsed, makeupUsed }
+export function changePrivateLessonDetails(lessonId, body) {
+  return request(`/api/v1/admin/private-lessons/${lessonId}/details`, { method: 'PUT', ...jsonBody(body) })
+}
+
+// 체크 칸을 눌러 고친 이번 주기 진행 회차
+export function correctPrivateLessonCount(lessonId, count) {
+  return request(`/api/v1/admin/private-lessons/${lessonId}/lesson-count`, { method: 'PUT', ...jsonBody({ count }) })
+}
+
+// 입금 문자 완료
+export function completePrivateLessonPayment(lessonId) {
+  return request(`/api/v1/admin/private-lessons/${lessonId}/payments`, { method: 'POST' })
+}
+
+// 완전히 지운다
+export function deletePrivateLesson(lessonId) {
+  return request(`/api/v1/admin/private-lessons/${lessonId}`, { method: 'DELETE' })
+}
+
+export function endPrivateLesson(lessonId) {
+  return request(`/api/v1/admin/private-lessons/${lessonId}/end`, { method: 'POST' })
+}

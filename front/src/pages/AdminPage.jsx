@@ -20,6 +20,7 @@ const ClassStartsTab = lazy(() => import('./admin/ClassStartsTab'))
 const ClassRecordsTab = lazy(() => import('./admin/ClassRecordsTab'))
 const ClassSessionsTab = lazy(() => import('./admin/ClassSessionsTab'))
 const InstitutionsTab = lazy(() => import('./admin/InstitutionsTab'))
+const PrivateLessonsTab = lazy(() => import('./admin/PrivateLessonsTab'))
 
 const TAB_COMPONENTS = {
   consultations: ConsultationsTab,
@@ -31,6 +32,7 @@ const TAB_COMPONENTS = {
   'class-records': ClassRecordsTab,
   'class-sessions': ClassSessionsTab,
   institutions: InstitutionsTab,
+  'private-lessons': PrivateLessonsTab,
 }
 
 // 메뉴 배지 (FR-005 신규 상담, EMP-FR-011 승인 대기)

@@ -33,16 +33,18 @@ export const adminHeader = {
 export const newConsultationCountLabel = (count) => `신규 상담 ${count}건`
 
 // group이 있으면 메뉴에서 그 이름 아래에 모은다. 근태 관리 메뉴(EMP-SCR-006) 문구는 attendanceAdminContent.js
+// 묶음: 직원 관리 · 근태 관리 · 수업 관리 (사용자 결정 2026-12-17, #158)
 export const adminTabs = [
   { id: 'consultations', label: '상담 신청' },
   { id: 'reviews', label: '후기 관리' },
-  { id: 'members', label: '회원 · 직원 권한' },
   { id: 'review-codes', label: '후기 작성 코드' },
+  { id: 'members', label: '회원 · 직원 권한', group: '직원 관리' },
   { id: 'work-calendar', label: '근무 캘린더', group: '근태 관리' },
   { id: 'class-starts', label: '수업 시작·종료 승인', group: '근태 관리' },
   { id: 'class-records', label: '수업 기록', group: '근태 관리' },
-  { id: 'class-sessions', label: '수업 할당', group: '근태 관리' },
-  { id: 'institutions', label: '기관', group: '근태 관리' },
+  { id: 'class-sessions', label: '수업 할당', group: '수업 관리' },
+  { id: 'institutions', label: '기관', group: '수업 관리' },
+  { id: 'private-lessons', label: '1:1 수업관리', group: '수업 관리' },
 ]
 
 // 상담 신청 (FR-004, FR-026)
