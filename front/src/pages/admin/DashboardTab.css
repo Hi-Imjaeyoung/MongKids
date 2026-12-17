@@ -76,7 +76,7 @@
 }
 
 /* 할 일 · 이번 주 현황: 같은 높이로 고정해 아래 끝을 맞춘다 (사용자 결정 2026-12-17) */
-.dashboard__bottom {
+.dashboard__summary {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;

@@ -34,8 +34,9 @@ function QueryCard({ query, children }) {
 }
 
 // 관리자 대시보드 (EMP-SCR-011, #159). /admin 첫 화면.
-// 위: 이번 주 전 직원 시간표(직원별 시간표 EMP-SCR-008 격자 재사용, 주 이동, 수업을 누르면 하루 근무 상세)
-// 아래: 할 일(EMP-FR-029, 종류마다 2건 넘으면 칸 안 스크롤) · 이번 주 현황(EMP-FR-030). 두 카드는 같은 높이로 끝을 맞춘다.
+// 위: 할 일(EMP-FR-029, 종류마다 2건 넘으면 칸 안 스크롤) · 이번 주 현황(EMP-FR-030). 두 카드는 같은 높이로 끝을 맞춘다.
+// 아래: 이번 주 전 직원 시간표(직원별 시간표 EMP-SCR-008 격자 재사용, 주 이동, 수업을 누르면 하루 근무 상세).
+// 수업이 많이 겹치면 시간표가 길어지므로 맨 아래에 둔다(사용자 결정 2026-12-17)
 // 입금 문자는 확인 창을 거쳐 그 자리에서 완료, 승인 대기는 하루 근무 상세 모달, 새 상담은 상담 신청 메뉴로 간다
 function DashboardTab({ onNavigate }) {
   const text = dashboardAdmin
@@ -95,6 +96,42 @@ function DashboardTab({ onNavigate }) {
         {text.title}
       </h1>
 
+      <div className="dashboard__summary">
+        <section className="dashboard__card dashboard__card--fixed dashboard__todos" aria-labelledby="dashboard-todos">
+          <div className="dashboard__card-head">
+            <h2 id="dashboard-todos" className="dashboard__card-title">
+              {text.todos.title}
+              {todoCount > 0 && (
+                <span className="dashboard__count" aria-label={text.todos.countLabel(todoCount)}>
+                  {todoCount}
+                </span>
+              )}
+            </h2>
+            <span className="dashboard__hint">{text.todos.hint}</span>
+          </div>
+          <QueryCard query={todos}>
+            {(data) => (
+              <DashboardTodos
+                todos={data}
+                onPay={setPaying}
+                onOpenDay={setOpened}
+                onOpenConsultations={() => onNavigate('consultations')}
+              />
+            )}
+          </QueryCard>
+        </section>
+
+        <section className="dashboard__card dashboard__card--fixed dashboard__stats" aria-labelledby="dashboard-stats">
+          <div className="dashboard__card-head">
+            <h2 id="dashboard-stats" className="dashboard__card-title">
+              {text.stats.title}
+            </h2>
+            {stats.data && <span className="dashboard__hint">{text.stats.period(shortDateLabel(stats.data.weekStart))}</span>}
+          </div>
+          <QueryCard query={stats}>{(data) => <DashboardStats stats={data} />}</QueryCard>
+        </section>
+      </div>
+
       <section className="dashboard__card" aria-labelledby="dashboard-timetable">
         <div className="dashboard__card-head">
           <h2 id="dashboard-timetable" className="dashboard__card-title">
@@ -150,42 +187,6 @@ function DashboardTab({ onNavigate }) {
           }
         </QueryCard>
       </section>
-
-      <div className="dashboard__bottom">
-        <section className="dashboard__card dashboard__card--fixed dashboard__todos" aria-labelledby="dashboard-todos">
-          <div className="dashboard__card-head">
-            <h2 id="dashboard-todos" className="dashboard__card-title">
-              {text.todos.title}
-              {todoCount > 0 && (
-                <span className="dashboard__count" aria-label={text.todos.countLabel(todoCount)}>
-                  {todoCount}
-                </span>
-              )}
-            </h2>
-            <span className="dashboard__hint">{text.todos.hint}</span>
-          </div>
-          <QueryCard query={todos}>
-            {(data) => (
-              <DashboardTodos
-                todos={data}
-                onPay={setPaying}
-                onOpenDay={setOpened}
-                onOpenConsultations={() => onNavigate('consultations')}
-              />
-            )}
-          </QueryCard>
-        </section>
-
-        <section className="dashboard__card dashboard__card--fixed dashboard__stats" aria-labelledby="dashboard-stats">
-          <div className="dashboard__card-head">
-            <h2 id="dashboard-stats" className="dashboard__card-title">
-              {text.stats.title}
-            </h2>
-            {stats.data && <span className="dashboard__hint">{text.stats.period(shortDateLabel(stats.data.weekStart))}</span>}
-          </div>
-          <QueryCard query={stats}>{(data) => <DashboardStats stats={data} />}</QueryCard>
-        </section>
-      </div>
 
       {opened && (
         <DayDetailModal
