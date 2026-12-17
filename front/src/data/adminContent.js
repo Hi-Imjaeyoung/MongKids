@@ -33,8 +33,10 @@ export const adminHeader = {
 export const newConsultationCountLabel = (count) => `신규 상담 ${count}건`
 
 // group이 있으면 메뉴에서 그 이름 아래에 모은다. 근태 관리 메뉴(EMP-SCR-006) 문구는 attendanceAdminContent.js
-// 묶음: 직원 관리 · 근태 관리 · 수업 관리 (사용자 결정 2026-12-17, #158)
+// 묶음: 직원 관리 · 근태 관리 · 수업 관리 (사용자 결정 2026-12-17, #158).
+// 맨 앞 대시보드(EMP-SCR-011, #159)가 /admin 첫 화면
 export const adminTabs = [
+  { id: 'dashboard', label: '대시보드' },
   { id: 'consultations', label: '상담 신청' },
   { id: 'reviews', label: '후기 관리' },
   { id: 'review-codes', label: '후기 작성 코드' },
@@ -230,4 +232,59 @@ export const reviewCodeAdmin = {
   revoke: '폐기',
   revokeLabel: (code) => `${code} 폐기`,
   revokeConfirm: (code) => `${code} 코드를 폐기할까요?\n폐기하면 이 코드로 더는 후기를 쓸 수 없어요. 이미 쓴 후기는 그대로 남아요.`,
+}
+
+// 관리자 대시보드 (EMP-SCR-011): 이번 주 시간표(EMP-SCR-008 격자) · 할 일(EMP-FR-029) · 이번 주 현황(EMP-FR-030)
+export const dashboardAdmin = {
+  title: '대시보드',
+  timetable: {
+    title: '이번 주 시간표',
+    more: '근무 캘린더에서 보기',
+  },
+  todos: {
+    title: '할 일',
+    countLabel: (count) => `할 일 ${count}건`,
+    hint: '처리하면 목록에서 빠져요',
+    empty: '지금 처리할 일이 없어요.',
+    count: (count) => `${count}건`,
+    payments: {
+      title: '입금 문자',
+      rule: '"완료"를 누르면 입금 완료로 처리',
+      name: (child, cycle) => `${child} · ${cycle}회차`,
+      sub: (staff, schedule, count) => `${staff} · ${schedule} · 잔여 수업 ${count}/4`,
+    },
+    pendingDays: {
+      title: '하루 시작·종료 승인',
+      name: (staff, date) => `${staff} · ${date}`,
+      go: '하루 근무 상세',
+    },
+    consultations: {
+      title: '새 상담 신청',
+      sub: (type, received) => `${type} · ${received} 접수`,
+      go: '상담 신청',
+    },
+    scrollLabel: (title) => `${title} 할 일`,
+  },
+  stats: {
+    title: '이번 주 현황',
+    period: (from) => `${from} ~ 오늘`,
+    members: { label: '회원 수', unit: '명', sub: '이번 주 가입' },
+    likes: { label: '게시물 좋아요', unit: '개', sub: '이번 주' },
+    reviews: { label: '후기', unit: '개', sub: '이번 주 작성' },
+    visitors: {
+      label: '홈페이지 방문자',
+      unit: '명',
+      sub: '지난주 같은 기간보다',
+      source: 'Google Analytics 기준',
+      unavailable: 'Google Analytics 연동 전이거나 불러오지 못했어요.',
+    },
+    plus: (count) => `+${count.toLocaleString()}`,
+    change: (current, previous) => {
+      if (previous === 0) return current > 0 ? '+100%' : '0%'
+      const rate = Math.round(((current - previous) / previous) * 100)
+      return rate > 0 ? `+${rate}%` : `${rate}%`
+    },
+    barsLabel: (label, values) => `${label} 요일별 ${values}`,
+    weekdays: ['월', '화', '수', '목', '금', '토', '일'],
+  },
 }

@@ -1,19 +1,10 @@
 import { useCallback, useState } from 'react'
-import {
-  approveDay,
-  assignClassSessionsStaff,
-  getAdminDays,
-  getClassRecords,
-  getWorkCalendar,
-  registerDay,
-  rejectDay,
-} from '../../api/admin'
+import { assignClassSessionsStaff, getClassRecords, getWorkCalendar } from '../../api/admin'
 import AdminModal from '../../components/admin/AdminModal'
 import AdminNotice from '../../components/admin/AdminNotice'
 import AdminQueryBody from '../../components/admin/AdminQueryBody'
 import AdminSection from '../../components/admin/AdminSection'
-import DayDetail from '../../components/admin/DayDetail'
-import DirectStartDialog from '../../components/admin/DirectStartDialog'
+import DayDetailModal from '../../components/admin/DayDetailModal'
 import UnassignedDayList from '../../components/admin/UnassignedDayList'
 import WorkCalendarFootnotes from '../../components/admin/WorkCalendarFootnotes'
 import WorkCalendarLegend from '../../components/admin/WorkCalendarLegend'
@@ -31,9 +22,8 @@ import {
   startOfWeek,
   toIsoDate,
 } from '../../components/admin/attendanceAdminFormat'
-import { formatRoute } from '../../components/attendance/attendanceFormat'
 import { adminPage } from '../../data/adminContent'
-import { dayRecordAdmin, longDateLabel, workCalendarAdmin } from '../../data/attendanceAdminContent'
+import { longDateLabel, workCalendarAdmin } from '../../data/attendanceAdminContent'
 import useAdminQuery from '../useAdminQuery'
 import useAttendanceOptions from './useAttendanceOptions'
 
@@ -91,14 +81,9 @@ function WorkCalendarTab() {
     return staffColor(index === -1 ? id : index)
   }
 
-  // opened: 상세를 연 칸 { staffId, date }. registering: 직접 등록할 'start' | 'end'
+  // opened: 상세를 연 칸 { staffId, date }
   const [opened, setOpened] = useState(null)
-  const detail = useAdminQuery(getAdminDays, opened ? { from: opened.date, to: opened.date, staffId: opened.staffId } : null)
-  const selected = detail.loading ? null : detail.data?.[0]
-  const [registering, setRegistering] = useState(null)
-  const [busy, setBusy] = useState(false)
   const closeDetail = useCallback(() => setOpened(null), [setOpened])
-  const closeRegister = useCallback(() => setRegistering(null), [setRegistering])
 
   // 직원 미정 수업 (EMP-FR-021): 미정 칸을 누른 날짜와 그날 미정 수업
   const [unassignedDate, setUnassignedDate] = useState(null)
@@ -142,20 +127,6 @@ function WorkCalendarTab() {
   const showWeek = (date) => {
     setView('week')
     setAnchor(date)
-  }
-
-  const process = async (task) => {
-    setBusy(true)
-    try {
-      const updated = await task()
-      detail.setData(() => [updated])
-      setRegistering(null)
-      calendar.reload()
-    } catch (error) {
-      window.alert(error.message)
-    } finally {
-      setBusy(false)
-    }
   }
 
   const label = weekly ? workCalendarAdmin.weekRange(period.from, period.to) : workCalendarAdmin.monthLabel(month)
@@ -223,21 +194,13 @@ function WorkCalendarTab() {
         </AdminQueryBody>
       )}
       <WorkCalendarFootnotes notes={workCalendarAdmin.footnotes[view]} />
-      {opened && !registering && (
-        <AdminModal label={workCalendarAdmin.detailLabel} closeLabel={workCalendarAdmin.close} onClose={closeDetail}>
-          {selected ? (
-            <DayDetail
-              key={`${opened.staffId}-${opened.date}-${selected.day.status}`}
-              item={selected}
-              busy={busy}
-              onApprove={(type) => process(() => approveDay(selected.staffId, selected.day.date, type))}
-              onReject={(type, reason) => process(() => rejectDay(selected.staffId, selected.day.date, type, reason))}
-              onRegister={setRegistering}
-            />
-          ) : (
-            <AdminNotice inline error={Boolean(detail.error)} message={detail.error?.message ?? adminPage.loading} />
-          )}
-        </AdminModal>
+      {opened && (
+        <DayDetailModal
+          key={`${opened.staffId}-${opened.date}`}
+          opened={opened}
+          onClose={closeDetail}
+          onChanged={calendar.reload}
+        />
       )}
       {unassignedDate && (
         <AdminModal
@@ -261,16 +224,6 @@ function WorkCalendarTab() {
             />
           )}
         </AdminModal>
-      )}
-      {selected && registering && (
-        <DirectStartDialog
-          type={registering}
-          item={selected}
-          summary={dayRecordAdmin.route(formatRoute(selected.day), selected.day.classes.length)}
-          busy={busy}
-          onSubmit={(reason) => process(() => registerDay(selected.staffId, selected.day.date, registering, reason))}
-          onClose={closeRegister}
-        />
       )}
     </AdminSection>
   )

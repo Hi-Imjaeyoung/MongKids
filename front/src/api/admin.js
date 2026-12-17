@@ -258,3 +258,17 @@ export function deletePrivateLesson(lessonId) {
 export function endPrivateLesson(lessonId) {
   return request(`/api/v1/admin/private-lessons/${lessonId}/end`, { method: 'POST' })
 }
+
+// 관리자 대시보드 (EMP-SCR-011) ------------------------------------------------------
+
+// 할 일 목록 (EMP-FR-029): { payments: PrivateLessonResponse[], pendingDays: AdminWorkDayResponse[],
+// consultations: ConsultationSummaryResponse[] }. 원래 일이 처리되면 빠진다
+export function getDashboardTodos() {
+  return request('/api/v1/admin/dashboard/todos')
+}
+
+// 이번 주 현황 (EMP-FR-030): { weekStart, today, members, likes, reviews: { total, weekTotal, daily[7] },
+// visitors: { total, previousTotal, daily[7] } | null }
+export function getDashboardStats() {
+  return request('/api/v1/admin/dashboard/stats')
+}

@@ -1,0 +1,107 @@
+/* 관리자 대시보드 (EMP-SCR-011) */
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 초안대로 화면 제목은 보이지 않게 두고 화면 읽기 프로그램에만 읽힌다 */
+.dashboard__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.dashboard__card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.dashboard__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.dashboard__card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 18px;
+}
+
+.dashboard__count {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.dashboard__hint {
+  color: var(--text-sub);
+  font-size: 13px;
+}
+
+.dashboard__more {
+  min-height: 44px;
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--blue-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dashboard__more:hover {
+  text-decoration: underline;
+}
+
+/* 할 일 · 이번 주 현황: 같은 높이로 고정해 아래 끝을 맞춘다 (사용자 결정 2026-12-17) */
+.dashboard__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.dashboard__todos {
+  flex: 3 1 520px;
+}
+
+.dashboard__stats {
+  flex: 2 1 340px;
+}
+
+.dashboard__card--fixed {
+  height: 560px;
+}
+
+.dashboard__todos > .dashboard-todos {
+  overflow-y: auto;
+}
+
+/* 좁은 화면에서는 위아래로 쌓고 높이를 내용에 맞춘다 */
+@media (max-width: 899px) {
+  .dashboard__card--fixed {
+    height: auto;
+  }
+}
