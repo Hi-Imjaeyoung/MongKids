@@ -1,5 +1,9 @@
 package com.mongkids.domain.post.service;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -95,6 +99,22 @@ public class PostLikeService {
 			labPost.decreaseLikeCount();
 		}
 		return new LikeResponse(false, labPost.getLikeCount());
+	}
+
+	/**
+	 * 지우지 않은 수업 현장 게시물과 몽키즈 연구소 글의 공감 수 합계 (관리자 대시보드 EMP-FR-030).
+	 */
+	public long countLikes() {
+		return postLikeRepository.countActive() + labPostLikeRepository.countActive();
+	}
+
+	/**
+	 * 기간 [from, to) 안에 누른 공감 시각, 게시물·연구소 글 모두 (관리자 대시보드 EMP-FR-030).
+	 */
+	public List<LocalDateTime> getLikedTimes(LocalDateTime from, LocalDateTime to) {
+		List<LocalDateTime> times = new ArrayList<>(postLikeRepository.findCreatedAtBetween(from, to));
+		times.addAll(labPostLikeRepository.findCreatedAtBetween(from, to));
+		return times;
 	}
 
 	private Post getPostForLike(Long postId) {

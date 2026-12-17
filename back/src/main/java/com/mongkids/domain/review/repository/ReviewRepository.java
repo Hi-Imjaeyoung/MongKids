@@ -1,5 +1,7 @@
 package com.mongkids.domain.review.repository;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -28,4 +30,11 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 		  and (:hiddenOnly = false or r.hiddenAt is not null)
 		""")
 	Page<Review> searchForAdmin(@Param("hiddenOnly") boolean hiddenOnly, Pageable pageable);
+
+	// 관리자 대시보드 후기 수 (EMP-FR-030). 숨긴 후기는 세고 지운 후기는 뺀다
+	long countByDeletedAtIsNull();
+
+	// 관리자 대시보드 이번 주 현황 (EMP-FR-030): 기간 안에 생긴 후기의 생성 시각
+	@Query("select r.createdAt from Review r where r.deletedAt is null and r.createdAt >= :from and r.createdAt < :to")
+	List<LocalDateTime> findCreatedAtBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 }
