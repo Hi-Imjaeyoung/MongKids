@@ -121,8 +121,16 @@
   background: var(--danger);
 }
 
-.dashboard-todos__empty {
+/* 그 종류 할 일이 없을 때: 줄 한 칸 높이의 회색 안내 */
+.dashboard-todos__done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
   margin: 0;
-  color: var(--text-sub);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  color: var(--text-muted);
   font-size: 14px;
 }

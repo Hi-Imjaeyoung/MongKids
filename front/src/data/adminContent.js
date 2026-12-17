@@ -245,7 +245,7 @@ export const dashboardAdmin = {
     title: '할 일',
     countLabel: (count) => `할 일 ${count}건`,
     hint: '처리하면 목록에서 빠져요',
-    empty: '지금 처리할 일이 없어요.',
+    done: '할 일을 다 했어요!',
     count: (count) => `${count}건`,
     payments: {
       title: '입금 문자',
