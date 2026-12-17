@@ -1,0 +1,61 @@
+/* 잔여 수업 체크 칸 (EMP-SCR-010): 초록 체크 */
+.lesson-ticks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lesson-ticks__row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lesson-ticks__tick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--green-line);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--bg);
+}
+
+button.lesson-ticks__tick {
+  cursor: pointer;
+}
+
+button.lesson-ticks__tick:hover:not(:disabled) {
+  border-color: var(--green-strong);
+}
+
+button.lesson-ticks__tick:disabled {
+  cursor: wait;
+}
+
+.lesson-ticks__tick--on {
+  border-color: var(--green-strong);
+  background: var(--green-strong);
+}
+
+.lesson-ticks__over {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lesson-ticks__text {
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lesson-ticks__text--over {
+  color: var(--danger);
+}

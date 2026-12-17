@@ -1,0 +1,126 @@
+/* 좁은 화면에서는 표만 가로로 스크롤한다 */
+.lesson-table {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.lesson-table table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.lesson-table th {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text-sub);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.lesson-table td {
+  padding: 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.lesson-table__row--due td {
+  background: var(--cream);
+}
+
+.lesson-table__center {
+  text-align: center !important;
+}
+
+.lesson-table__sub {
+  display: block;
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.lesson-table__nowrap {
+  white-space: nowrap;
+}
+
+/* 아이 칸 전체가 정보 창 버튼 */
+/* height: 1px + 버튼 height: 100%로 버튼이 줄 높이를 다 채워 칸 어디를 눌러도 열린다 */
+.lesson-table__link-cell {
+  height: 1px;
+  padding: 0 !important;
+}
+
+.lesson-table__link {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 강조는 칸(td) 전체에 준다. 버튼은 줄 높이만큼 늘어나지 않아 위아래 여백이 남는다 */
+.lesson-table__row--due td.lesson-table__link-cell:hover,
+.lesson-table td.lesson-table__link-cell:hover {
+  background: var(--blue-soft);
+}
+
+.lesson-table__link-cell:hover .lesson-table__name {
+  text-decoration: underline;
+}
+
+.lesson-table__name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lesson-table__pay {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--blue-text);
+  border-radius: 10px;
+  background: var(--blue-text);
+  color: var(--bg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lesson-table__pay--late {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+.lesson-table__paid {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green-text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lesson-table__none {
+  color: var(--text-muted);
+}

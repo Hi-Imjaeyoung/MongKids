@@ -1,0 +1,17 @@
+.lesson-usage {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1.5px var(--green-line);
+  color: var(--green-strong);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lesson-usage--used {
+  background: var(--green-strong);
+  box-shadow: none;
+  color: var(--bg);
+}

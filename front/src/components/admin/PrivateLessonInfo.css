@@ -1,0 +1,108 @@
+.lesson-info__cycle {
+  color: var(--text-sub);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lesson-info__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.lesson-info__fact {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.lesson-info__fact--wide {
+  grid-column: 1 / -1;
+}
+
+.lesson-info__fact dt {
+  color: var(--text-sub);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lesson-info__fact dd {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.lesson-info__sub {
+  display: block;
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.lesson-info__usage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.lesson-info__legend {
+  padding: 0 4px;
+  color: var(--text-sub);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lesson-info__use-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lesson-info__use-label {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lesson-info__seg {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+
+.lesson-info__seg-button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--bg);
+  color: var(--text-sub);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lesson-info__seg-button + .lesson-info__seg-button {
+  border-left: 1px solid var(--border-strong);
+}
+
+.lesson-info__seg-button--available {
+  box-shadow: inset 0 0 0 2px var(--green-strong);
+  color: var(--green-strong);
+}
+
+.lesson-info__seg-button--used {
+  background: var(--green-strong);
+  color: var(--bg);
+}
+
+/* 기본 정보 수정은 왼쪽 끝 */
+.lesson-info__edit {
+  margin-right: auto;
+}

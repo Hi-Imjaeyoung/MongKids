@@ -39,6 +39,7 @@ erDiagram
 	institution ||--o{ class_series : 정기
 	class_series ||--o{ class_session : "반복 등록 회차"
 	institution ||--o{ travel_time : "이동 시간(출발·도착)"
+	member ||--o{ private_lesson : "1:1 수업 담당 강사"
 	member ||--o{ class_session : "할당(직원)"
 	class_session ||--o| class_start : 기록
 	class_session ||--o{ class_start_attempt : 시도
@@ -59,7 +60,7 @@ erDiagram
 | consultation | `consultation`, `institution_consultation`, `personal_consultation`, `personal_consultation_child`, `quote_consultation` | FR-001~004, FR-023, FR-031 |
 | post | `post`, `post_image`, `post_comment`, `post_like` (수업 현장), `lab_post`, `lab_post_image`, `lab_post_like` (몽키즈 연구소) | FR-008~012 |
 | review | `review`, `review_image`, `review_code` | FR-012~017, FR-021, FR-029 |
-| attendance | `institution`, `class_series` (정기 수업), `class_session`, `travel_time` (기관 사이 이동 시간), `day_start`, `day_end`, `day_end_image`, `day_end_note`, `day_check_attempt` (근태 관리, 하루 단위), `class_start`, `class_start_attempt`, `class_end`, `class_end_image` (수업 단위, 보관만) | EMP-FR-001~004, 010~015, 020~025 |
+| attendance | `institution`, `class_series` (정기 수업), `class_session`, `travel_time` (기관 사이 이동 시간), `day_start`, `day_end`, `day_end_image`, `day_end_note`, `day_check_attempt` (근태 관리, 하루 단위), `class_start`, `class_start_attempt`, `class_end`, `class_end_image` (수업 단위, 보관만), `private_lesson` (1:1 수업 수업비) | EMP-FR-001~004, 010~015, 020~025, 028 |
 
 ## 3. 테이블 정의
 
@@ -341,6 +342,28 @@ erDiagram
 
 - UNIQUE (`from_institution_id`, `to_institution_id`). 방향별로 따로 저장한다. 같은 기관끼리는 저장하지 않고 0분으로 본다.
 - 한 번 조회한 값을 계속 쓴다. 기관 좌표를 바꾸거나 기관을 지우면 그 기관이 들어간 행을 지운다.
+
+### private_lesson — 1:1 수업 수업비 관리 (EMP-FR-028)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| child_name | VARCHAR(50) | NOT NULL | 아이 이름 |
+| staff_id | BIGINT | NOT NULL, FK → member.id | 담당 강사 (STAFF·ADMIN) |
+| days_of_week | VARCHAR(70) | NOT NULL | 정규 수업 요일을 쉼표로 이은 값 (`TUESDAY,THURSDAY`). 주 2회 이상 가능 |
+| start_time, end_time | TIME | NOT NULL | 정규 수업 시간 (요일마다 같음) |
+| start_date | DATE | NOT NULL | 시작일. 유지 기간(다닌 개월 수)은 이 값으로 계산하고 저장하지 않는다 |
+| monthly_fee | INT | NOT NULL | 월 교육비(원) |
+| parent_request, instructor_note | VARCHAR(1000) | NULL | 보호자 요청 사항, 강사 참고 사항 |
+| cycle_number | INT | NOT NULL | 이번 회차: 4주 단위 입금 주기 번호. 처음 1, 입금 완료마다 +1 |
+| cycle_started_at | DATETIME(6) | NOT NULL | 이번 주기 시작. 처음은 시작일 0시, 입금 완료 뒤에는 완료 시각 |
+| count_adjustment | INT | NOT NULL | 체크 칸을 눌러 고친 회차(자동으로 센 값과의 차이). 입금 완료 때 0 |
+| material_rental_used, makeup_used | BIT | NOT NULL | 이번 주기 교구 대여·보강 사용. 입금 완료 때 false |
+| last_paid_at | DATETIME(6) | NULL | 마지막 입금 문자 완료 시각 |
+| ended_at | DATETIME(6) | NULL | 수업 종료 시각. NULL이면 진행 중 |
+
+- 근태 수업 할당(`class_session`)·출결과 연결하지 않는다. 진행 회차 = `cycle_started_at` 뒤로 고른 요일의 `end_time`이 지난 횟수 + `count_adjustment`(0 미만이면 0). 4회 이상이면 입금 문자 필요.
+- 운영 DDL `back/docs/sql/2026-12-private-lesson-ddl.sql`
 
 ### day_start, day_end — 하루 시작·종료 기록 (EMP-FR-020)
 
