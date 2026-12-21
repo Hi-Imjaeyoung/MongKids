@@ -146,11 +146,12 @@ public class GoogleAnalyticsClient implements VisitorStatsClient {
 		return accessToken;
 	}
 
-	// 서비스 계정 키로 서명한 토큰 요청 (RFC 7523)
-	private String assertion(Instant now) {
+	// 서비스 계정 키로 서명한 토큰 요청 (RFC 7523). 구글은 aud가 배열이면 거절하므로 add가 아닌 single로 문자열 하나만 넣는다
+	@SuppressWarnings("deprecation")
+	String assertion(Instant now) {
 		return Jwts.builder()
 			.issuer(properties.clientEmail())
-			.audience().add(TOKEN_URL).and()
+			.audience().single(TOKEN_URL)
 			.claim("scope", SCOPE)
 			.issuedAt(Date.from(now))
 			.expiration(Date.from(now.plus(TOKEN_LIFETIME)))
