@@ -1,8 +1,8 @@
 // 개인정보처리방침(SCR-023) 정적 데이터. 수집 항목·보관 기간은 요구사항 FR-001·002·007·018·019·023·028을 따른다.
 // 방침을 바꾸면 effectiveDate를 새 시행일로 바꾸고 10번 조항대로 시행 7일 전부터 알린다.
 
-// 시행일: 운영에 처음 올리는 날 (사용자 결정 2026-11-03). 배포일이 달라지면 함께 고친다
-export const effectiveDate = '2026년 11월 3일'
+// 시행일: 방문 통계(Google Analytics, NFR-007) 추가분. 배포일 + 7일 이후여야 하며, 배포일이 달라지면 함께 고친다. 첫 시행은 2026-11-03
+export const effectiveDate = '2026년 12월 28일'
 
 export const privacyHero = {
   eyebrow: 'PRIVACY',
@@ -98,6 +98,13 @@ export const privacySections = [
             purpose: '로그인 상태 유지',
             retention: '로그아웃하거나 유효 기간이 지나면 삭제',
           },
+          {
+            id: 'analytics',
+            category: [{ text: '자동 수집 (방문 통계)' }],
+            items: '방문한 화면, 유입 경로, 기기·브라우저 종류, 대략적인 지역, 방문자 구분용 쿠키 값',
+            purpose: '방문자 수 확인과 홈페이지 개선',
+            retention: 'Google Analytics에서 2개월, 쿠키는 최대 2년',
+          },
         ],
       },
     ],
@@ -166,7 +173,14 @@ export const privacySections = [
           { key: 'company', label: '맡기는 곳' },
           { key: 'work', label: '맡기는 업무' },
         ],
-        rows: [{ id: 'aws', company: 'Amazon Web Services', work: '웹사이트 운영과 데이터 보관' }],
+        rows: [
+          { id: 'aws', company: 'Amazon Web Services', work: '웹사이트 운영과 데이터 보관' },
+          { id: 'google', company: 'Google LLC (Google Analytics)', work: '홈페이지 방문 통계 분석' },
+        ],
+      },
+      {
+        type: 'text',
+        text: '방문 통계 정보는 홈페이지를 볼 때 네트워크를 통해 미국 등 Google의 서버로 전송되어 보관됩니다. 원하지 않으시면 7번 조항의 방법으로 거부할 수 있습니다.',
       },
       { type: 'note', text: '카카오·네이버 로그인은 이용자가 해당 서비스에서 동의한 항목만 몽키즈가 받습니다.' },
     ],
@@ -198,7 +212,11 @@ export const privacySections = [
     blocks: [
       {
         type: 'text',
-        text: '로그인 상태를 유지하기 위한 쿠키만 씁니다. 브라우저 설정에서 쿠키를 막을 수 있지만, 그러면 로그인이 필요한 기능을 쓸 수 없습니다.',
+        text: '로그인 상태를 유지하기 위한 쿠키와 방문 통계를 위한 Google Analytics 쿠키를 씁니다. 방문 통계는 방문자 수를 확인하고 홈페이지를 개선하는 데만 쓰며, 광고에는 쓰지 않습니다.',
+      },
+      {
+        type: 'text',
+        text: '브라우저 설정에서 쿠키를 막을 수 있지만, 모두 막으면 로그인이 필요한 기능을 쓸 수 없습니다. 방문 통계만 거부하려면 Google이 제공하는 Google Analytics 차단 브라우저 부가기능(tools.google.com/dlpage/gaoptout)을 설치하시면 됩니다.',
       },
     ],
   },
@@ -249,7 +267,10 @@ export const privacySections = [
     tocLabel: '10. 방침의 변경',
     blocks: [
       { type: 'text', text: '이 방침을 바꾸면 시행 7일 전부터 홈페이지에 알립니다.' },
-      { type: 'text', text: `이 방침은 ${effectiveDate}부터 시행합니다.` },
+      {
+        type: 'text',
+        text: `이 방침은 ${effectiveDate}부터 시행합니다. 바뀐 내용은 방문 통계(Google Analytics) 추가이며, 시행일 전에는 방문 통계를 수집하지 않습니다.`,
+      },
     ],
   },
 ]
