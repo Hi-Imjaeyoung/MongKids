@@ -349,9 +349,13 @@ export const classSessionAdmin = {
 }
 
 // 기관 (EMP-FR-012, EMP-SCR-006 11-18 초안 "기관 (표 형태 목록)")
-// 기관 지역 (EMP-FR-025). 서버 InstitutionRegion과 같은 순서 = 지역 탭 순서. 시 단위(동탄은 화성, 사용자 결정 2026-12-07)
+// 기관 지역 (EMP-FR-025). 서버 InstitutionRegion과 같은 순서 = 지역 선택지 순서. 시 단위(동탄은 화성, 사용자 결정 2026-12-07),
+// 용인만 구까지 나눈다(사용자 결정 2026-12-21). YONGIN은 용인시인데 구를 모르는 기관
 export const institutionRegions = [
-  { id: 'YONGIN', label: '용인' },
+  { id: 'CHEOIN', label: '용인 처인구' },
+  { id: 'SUJI', label: '용인 수지구' },
+  { id: 'GIHEUNG', label: '용인 기흥구' },
+  { id: 'YONGIN', label: '용인 (구 미확인)' },
   { id: 'SUWON', label: '수원' },
   { id: 'SEONGNAM', label: '성남' },
   { id: 'HWASEONG', label: '화성' },
@@ -361,10 +365,20 @@ export const institutionRegions = [
   { id: 'OTHER', label: '그 외' },
 ]
 
-// 지역 탭 (기관 표·미정 수업 배정 공용)
+// 지역 탭 (기관 표·미정 수업 배정 공용). yongin: "용인" 탭을 고르면 아래에 나오는 구 버튼. 구 미확인은 있을 때만 보인다
 export const regionTabs = {
   label: '지역',
   all: '전체',
+  yongin: {
+    label: '용인',
+    districtsLabel: '용인 구',
+    districts: [
+      { id: 'CHEOIN', label: '처인구' },
+      { id: 'SUJI', label: '수지구' },
+      { id: 'GIHEUNG', label: '기흥구' },
+    ],
+    unknown: { id: 'YONGIN', label: '구 미확인' },
+  },
   withCount: (label, count) => `${label} ${count}`,
 }
 

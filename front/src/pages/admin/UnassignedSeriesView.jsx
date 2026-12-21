@@ -7,7 +7,7 @@ import RegionTabs from '../../components/admin/RegionTabs'
 import SeriesFilter from '../../components/admin/SeriesFilter'
 import SeriesSuggestion from '../../components/admin/SeriesSuggestion'
 import SeriesTable from '../../components/admin/SeriesTable'
-import { ALL_REGIONS } from '../../components/admin/institutionRegion'
+import { ALL_REGIONS, inSelectedRegion } from '../../components/admin/institutionRegion'
 import { classSessionAdmin, seriesAdmin } from '../../data/attendanceAdminContent'
 import useAdminQuery from '../useAdminQuery'
 
@@ -28,7 +28,7 @@ function UnassignedSeriesView() {
   const [institutionId, setInstitutionId] = useState(null)
   // 지역 탭(EMP-FR-025)으로 먼저 좁히고, 기관 필터는 그 지역 목록에 나온 기관만 가나다순으로 고르게 한다
   const inRegion = useMemo(
-    () => (list.data ?? []).filter((series) => region === ALL_REGIONS || series.institutionRegion === region),
+    () => (list.data ?? []).filter((series) => inSelectedRegion(region, series.institutionRegion)),
     [list.data, region],
   )
   const institutions = useMemo(() => {

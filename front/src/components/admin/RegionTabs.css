@@ -1,0 +1,11 @@
+.region-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 용인을 골랐을 때 나오는 구 버튼 줄 */
+.region-tabs__districts {
+  padding-left: 12px;
+  border-left: 3px solid var(--border-strong);
+}
