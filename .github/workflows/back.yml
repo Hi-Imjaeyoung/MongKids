@@ -9,11 +9,13 @@ on:
     branches: [main]
     paths:
       - 'back/**'
+      - '!back/docs/**'
       - '.github/workflows/back.yml'
   push:
     branches: [main]
     paths:
       - 'back/**'
+      - '!back/docs/**'
       - '.github/workflows/back.yml'
   workflow_dispatch:
 
