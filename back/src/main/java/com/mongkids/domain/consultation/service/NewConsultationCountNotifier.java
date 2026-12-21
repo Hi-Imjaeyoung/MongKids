@@ -76,7 +76,7 @@ public class NewConsultationCountNotifier {
 		return emitter;
 	}
 
-	// 신청 저장·처리 상태 변경이 커밋된 뒤에만 보낸다. 롤백되면 호출되지 않는다
+	// 신청 저장·처리 상태 변경·삭제가 커밋된 뒤에만 보낸다. 롤백되면 호출되지 않는다
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void onCountChanged(NewConsultationCountChangedEvent event) {
 		if (!broadcastPending.compareAndSet(false, true)) {

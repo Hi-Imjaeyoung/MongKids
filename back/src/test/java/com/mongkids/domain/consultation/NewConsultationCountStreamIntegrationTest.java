@@ -143,6 +143,24 @@ class NewConsultationCountStreamIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("신규 신청을 지우면 줄어든 건수를 받는다 (FR-035)")
+	void delete_sendsDecreasedCount() throws Exception {
+		// given
+		saveInstitution("햇살어린이집");
+		MvcResult result = subscribe();
+		assertThat(content(result)).contains("data:1");
+
+		// when
+		long id = consultationRepository.findAll().get(0).getId();
+		mockMvc.perform(delete("/api/v1/admin/consultations/{id}", id).cookie(adminCookie(result)))
+			.andExpect(status().isOk());
+
+		// then
+		String content = awaitEventCount(result, 2);
+		assertThat(content.substring(content.lastIndexOf(EVENT))).contains("data:0");
+	}
+
+	@Test
 	@DisplayName("신청이 롤백되면 건수를 보내지 않는다")
 	void rollback_sendsNothing() throws Exception {
 		// given

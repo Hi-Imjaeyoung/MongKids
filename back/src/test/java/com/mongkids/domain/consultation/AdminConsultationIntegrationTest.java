@@ -1,5 +1,6 @@
 package com.mongkids.domain.consultation;
 
+import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -38,6 +39,7 @@ import com.mongkids.global.security.JwtProvider;
 import com.mongkids.global.security.TokenCookieManager;
 import com.mongkids.global.storage.FileStorage;
 
+import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
 
 @SpringBootTest
@@ -59,6 +61,9 @@ class AdminConsultationIntegrationTest {
 
 	@Autowired
 	private ConsultationRepository consultationRepository;
+
+	@Autowired
+	private EntityManager entityManager;
 
 	@Autowired
 	private JwtProvider jwtProvider;
@@ -174,16 +179,7 @@ class AdminConsultationIntegrationTest {
 		// given
 		Cookie admin = tokenCookie(registerMember("admin", MemberRole.ADMIN));
 		saveInstitution("햇살어린이집");
-		long quoteId = consultationRepository.save(QuoteConsultation.builder()
-			.phone("0311234567")
-			.privacyAgreedAt(LocalDateTime.now())
-			.institutionName("수원시 복지관")
-			.scheduleUndecided(true)
-			.venueType(VenueType.UNDECIDED)
-			.participantGroups(List.of(ParticipantGroup.PRESCHOOL, ParticipantGroup.ADULT))
-			.guardianCount(30)
-			.programs(List.of(QuoteProgram.SPORTS_DAY))
-			.build()).getId();
+		long quoteId = saveQuote("수원시 복지관");
 
 		// when & then
 		mockMvc.perform(get(URL).param("type", "QUOTE").cookie(admin))
@@ -200,6 +196,69 @@ class AdminConsultationIntegrationTest {
 			.andExpect(jsonPath("$.data.quote.programs[0]").value("SPORTS_DAY"))
 			.andExpect(jsonPath("$.data.quote.guardianCount").value(30))
 			.andExpect(jsonPath("$.data.institution").doesNotExist());
+	}
+
+	@Test
+	@DisplayName("관리자가 신청을 지우면 유형별 항목과 아이 정보까지 지워지고, 다른 신청은 남는다 (FR-035)")
+	void deleteConsultation() throws Exception {
+		// given
+		Cookie admin = tokenCookie(registerMember("admin", MemberRole.ADMIN));
+		long keptId = savePersonal("남는보호자");
+		List<Long> ids = List.of(saveInstitution("햇살어린이집"), savePersonal("김보호"), saveQuote("수원시 복지관"));
+		entityManager.flush();
+		entityManager.clear();
+
+		// when
+		for (Long id : ids) {
+			mockMvc.perform(delete(URL + "/{id}", id).cookie(admin)).andExpect(status().isOk());
+		}
+		entityManager.flush();
+		entityManager.clear();
+
+		// then
+		assertThat(countRows("consultation")).isEqualTo(1);
+		assertThat(countRows("institution_consultation")).isZero();
+		assertThat(countRows("quote_consultation")).isZero();
+		assertThat(countRows("personal_consultation")).isEqualTo(1);
+		assertThat(countRows("personal_consultation_child")).isEqualTo(2);
+		mockMvc.perform(get(URL + "/{id}", keptId).cookie(admin))
+			.andExpect(jsonPath("$.data.personal.children.length()").value(2));
+
+		// 이미 지운 신청
+		mockMvc.perform(delete(URL + "/{id}", ids.get(0)).cookie(admin))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.error.code").value("S001"));
+	}
+
+	@Test
+	@DisplayName("관리자가 아니면 상담 신청을 지울 수 없다 (FR-035)")
+	void deleteConsultation_notAdmin_forbidden() throws Exception {
+		long id = saveInstitution("햇살어린이집");
+
+		mockMvc.perform(delete(URL + "/{id}", id))
+			.andExpect(status().isUnauthorized());
+		mockMvc.perform(delete(URL + "/{id}", id).cookie(tokenCookie(registerMember("staff", MemberRole.STAFF))))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.error.code").value("A002"));
+
+		assertThat(consultationRepository.existsById(id)).isTrue();
+	}
+
+	private long countRows(String table) {
+		return ((Number)entityManager.createNativeQuery("select count(*) from " + table).getSingleResult()).longValue();
+	}
+
+	private long saveQuote(String name) {
+		return consultationRepository.save(QuoteConsultation.builder()
+			.phone("0311234567")
+			.privacyAgreedAt(LocalDateTime.now())
+			.institutionName(name)
+			.scheduleUndecided(true)
+			.venueType(VenueType.UNDECIDED)
+			.participantGroups(List.of(ParticipantGroup.PRESCHOOL, ParticipantGroup.ADULT))
+			.guardianCount(30)
+			.programs(List.of(QuoteProgram.SPORTS_DAY))
+			.build()).getId();
 	}
 
 	private long savePersonal(String guardianName) {

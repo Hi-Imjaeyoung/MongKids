@@ -191,6 +191,16 @@ public class ConsultationService {
 	}
 
 	/**
+	 * 상담 신청 한 건을 완전히 지운다 (FR-035). 유형별 항목과 아이 정보(FR-002)도 함께 지우며 되돌릴 수 없다.
+	 */
+	@Transactional
+	public void deleteConsultation(Long adminId, Long consultationId) {
+		memberService.validateAdmin(adminId);
+		consultationRepository.delete(getConsultation(consultationId));
+		eventPublisher.publishEvent(new NewConsultationCountChangedEvent());
+	}
+
+	/**
 	 * 관리자 화면의 신규 상담 건수 (FR-005). 실시간 구독을 열기 전에 권한 확인과 초기 건수 조회를 함께 한다.
 	 */
 	public long getNewCount(Long adminId) {
