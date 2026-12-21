@@ -246,7 +246,7 @@ export const seriesAdmin = {
     loading: '정기 수업을 불러오고 있어요.',
     facts: { schedule: '요일·시간', period: '지금 기간', staff: '담당 직원' },
     lastDate: '마지막 날',
-    lastDateHint: (max) => `늘리면 늘어난 기간 수업을 만들고, 줄이면 그 뒤 수업을 지워요. 시작일부터 1년(${max})까지예요`,
+    lastDateHint: (max) => `늘리면 늘어난 기간 수업을 만들고, 줄이면 그 뒤 수업을 지워요. 시작일부터 2년(${max})까지예요`,
     staff: '담당 직원',
     staffHint: '바꾸면 한 회만 따로 고친 수업도 함께 바뀌어요. 새 직원의 다른 수업과 시간이 겹치면 바꾸지 않아요',
     scope:
@@ -330,6 +330,7 @@ export const classSessionAdmin = {
   period: '기간',
   firstDate: '첫날',
   lastDate: '마지막 날',
+  periodHint: (max) => `첫날부터 최대 2년(${max})까지 등록할 수 있어요`,
   classDate: '수업 날짜',
   days: '요일',
   time: '수업 시간',

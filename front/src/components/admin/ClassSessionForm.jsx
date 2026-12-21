@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { classSessionAdmin, classTypeOf, classTypes, daysOfWeek, longDateLabel } from '../../data/attendanceAdminContent'
-import { repeatDates, toTimeInput } from './attendanceAdminFormat'
+import { maxRepeatDate, repeatDates, toTimeInput } from './attendanceAdminFormat'
 import './AdminForm.css'
 import './ClassSessionForm.css'
 
@@ -61,6 +61,7 @@ function ClassSessionForm({
   const noStaff = Boolean(classTypeOf(form.classType).noStaff)
   const dayIndexes = daysOfWeek.filter((day) => form.days.includes(day.id)).map((day) => day.index)
   const dates = editing ? [form.firstDate] : repeatDates(form.firstDate, form.lastDate, dayIndexes)
+  const maxLastDate = form.firstDate ? maxRepeatDate(form.firstDate) : undefined
   const dayLabels = daysOfWeek
     .filter((day) => form.days.includes(day.id))
     .map((day) => day.label)
@@ -200,11 +201,13 @@ function ClassSessionForm({
                 type="date"
                 required
                 min={form.firstDate}
+                max={maxLastDate}
                 aria-label={text.lastDate}
                 value={form.lastDate}
                 onChange={(event) => change({ lastDate: event.target.value })}
               />
             </div>
+            {maxLastDate && <span className="admin-form__hint">{text.periodHint(longDateLabel(maxLastDate))}</span>}
           </fieldset>
           <fieldset className="class-session-form__group">
             <legend className="admin-form__label">{text.days}</legend>

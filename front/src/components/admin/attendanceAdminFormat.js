@@ -20,11 +20,23 @@ export function addDays(isoDate, days) {
   return toIsoDate(date)
 }
 
-// first~last(포함) 가운데 요일 번호(일=0)가 dayIndexes에 든 날짜. 서버의 반복 등록과 같은 규칙
+// 반복 등록할 수 있는 마지막 날: 첫날부터 2년 (서버 ClassSessionService.MAX_REPEAT_MONTHS와 같은 값, EMP-FR-024).
+// 2월 29일은 2년 뒤에 없으므로 서버처럼 2월 28일로 맞춘다
+const MAX_REPEAT_YEARS = 2
+
+export function maxRepeatDate(first) {
+  const date = parseIsoDate(first)
+  const month = date.getMonth()
+  date.setFullYear(date.getFullYear() + MAX_REPEAT_YEARS)
+  if (date.getMonth() !== month) date.setDate(0)
+  return toIsoDate(date)
+}
+
+// first~last(포함) 가운데 요일 번호(일=0)가 dayIndexes에 든 날짜. 서버의 반복 등록과 같은 규칙이라 2년을 넘으면 없다
 export function repeatDates(first, last, dayIndexes) {
-  if (!first || !last || first > last) return []
+  if (!first || !last || first > last || last > maxRepeatDate(first)) return []
   const dates = []
-  for (let date = first; date <= last && dates.length <= 400; date = addDays(date, 1)) {
+  for (let date = first; date <= last; date = addDays(date, 1)) {
     if (dayIndexes.includes(parseIsoDate(date).getDay())) dates.push(date)
   }
   return dates

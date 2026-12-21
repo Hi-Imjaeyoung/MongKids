@@ -373,7 +373,35 @@ class ClassSeriesIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("묶음 수정 기간: 늘리면 늘어난 기간 회차를 만들고(최대 1년), 줄이면 그 뒤 회차를 지우되 지난 회차·오늘 시작한 회차·기록 있는 회차는 그대로 둔다")
+	@DisplayName("주 5일 2년 수업을 한 번에 등록하고, 추천을 거쳐 직원 한 명에게 모두 배정한다 (EMP-FR-024)")
+	void twoYearWeekdaySeries() throws Exception {
+		// given: 2026-11-02(월) ~ 2028-11-02(목) 평일 524회
+		LocalDate lastDate = TODAY.plusYears(2);
+		List<String> weekdays = List.of("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY");
+		LoginMemberResponse staff = register("1", MemberRole.STAFF);
+
+		// when & then: 하루라도 넘으면 거절
+		createSeries(null, TODAY, lastDate.plusDays(1), weekdays)
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.code").value("C001"));
+
+		createSeries(null, TODAY, lastDate, weekdays)
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.data.length()").value(524))
+			.andExpect(jsonPath("$.data[523].classSession.classDate").value("2028-11-02"));
+		Long seriesId = singleSeries().getId();
+		suggestions(seriesId)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.candidates[0].staffId").value(staff.id()));
+		assignSeries(seriesId, staff.id()).andExpect(status().isOk());
+
+		entityManager.flush();
+		entityManager.clear();
+		assertThat(count("select count(s) from ClassSession s where s.staff.id = " + staff.id())).isEqualTo(524);
+	}
+
+	@Test
+	@DisplayName("묶음 수정 기간: 늘리면 늘어난 기간 회차를 만들고(최대 2년), 줄이면 그 뒤 회차를 지우되 지난 회차·오늘 시작한 회차·기록 있는 회차는 그대로 둔다")
 	void editPeriod() throws Exception {
 		// given: 10/26 ~ 11/16 월요일 14:00 (4회), 직원 미정
 		createSeries(null, TODAY.minusWeeks(1), TODAY.plusWeeks(2)).andExpect(status().isCreated());
@@ -382,7 +410,7 @@ class ClassSeriesIntegrationTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.institutionName").value("해님어린이집"))
 			.andExpect(jsonPath("$.data.lastDate").value("2026-11-16"))
-			.andExpect(jsonPath("$.data.maxLastDate").value("2027-10-26"))
+			.andExpect(jsonPath("$.data.maxLastDate").value("2028-10-26"))
 			.andExpect(jsonPath("$.data.upcomingCount").value(3))
 			.andExpect(jsonPath("$.data.unassignedUpcomingCount").value(3))
 			.andExpect(jsonPath("$.data.staffId").doesNotExist());
@@ -411,8 +439,10 @@ class ClassSeriesIntegrationTest {
 		assertThat(count("select count(s) from ClassSession s where s.series.id = " + seriesId)).isEqualTo(6);
 		assertThat(singleSeries().getLastDate()).isEqualTo(TODAY.plusWeeks(4));
 
-		// 1년 넘게 늘리거나 어제보다 앞으로 줄이면 거절
-		editPreview(seriesId, LocalDate.of(2027, 10, 27), null)
+		// 시작일부터 딱 2년은 되고, 2년 넘게 늘리거나 어제보다 앞으로 줄이면 거절
+		editPreview(seriesId, LocalDate.of(2028, 10, 26), null)
+			.andExpect(status().isOk());
+		editPreview(seriesId, LocalDate.of(2028, 10, 27), null)
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.code").value("E025"));
 		editSeries(seriesId, TODAY.minusDays(2), null)
@@ -549,9 +579,14 @@ class ClassSeriesIntegrationTest {
 	}
 
 	private ResultActions createSeries(Long staffId, LocalDate firstDate, LocalDate lastDate) throws Exception {
+		return createSeries(staffId, firstDate, lastDate, List.of("MONDAY"));
+	}
+
+	private ResultActions createSeries(Long staffId, LocalDate firstDate, LocalDate lastDate, List<String> daysOfWeek)
+		throws Exception {
 		Map<String, Object> body = new java.util.HashMap<>(Map.of(
 			"institutionId", sun.getId(), "firstDate", firstDate.toString(), "lastDate", lastDate.toString(),
-			"daysOfWeek", List.of("MONDAY"), "startTime", "14:00", "endTime", "14:50", "target", "달님반"));
+			"daysOfWeek", daysOfWeek, "startTime", "14:00", "endTime", "14:50", "target", "달님반"));
 		if (staffId != null) {
 			body.put("staffId", staffId);
 		}
