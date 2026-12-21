@@ -293,7 +293,7 @@ erDiagram
 | address | VARCHAR(255) | NOT NULL | |
 | latitude | DOUBLE | NOT NULL | 수업 시작 판정 기준 좌표 |
 | longitude | DOUBLE | NOT NULL | |
-| region | VARCHAR(20) | NOT NULL, DEFAULT 'OTHER' | 지역(EMP-FR-025): `YONGIN`·`SUWON`·`SEONGNAM`·`HWASEONG`(동탄 포함)·`OSAN`·`PYEONGTAEK`·`GWANGJU`(경기 광주시)·`OTHER`. 화면이 주소로 추천하고 관리자가 확인. 운영 DDL `back/docs/sql/2026-12-institution-region-ddl.sql`(기존 기관은 주소로 채움) |
+| region | VARCHAR(20) | NOT NULL, DEFAULT 'OTHER' | 지역(EMP-FR-025): `CHEOIN`·`SUJI`·`GIHEUNG`(용인시 구)·`YONGIN`(용인시, 구 미확인)·`SUWON`·`SEONGNAM`·`HWASEONG`(동탄 포함)·`OSAN`·`PYEONGTAEK`·`GWANGJU`(경기 광주시)·`OTHER`. 화면이 주소로 추천하고 관리자가 확인. 운영 DDL `back/docs/sql/2026-12-institution-region-ddl.sql`(기존 기관은 주소로 채움), 용인 구 분류 `2026-12-yongin-district-update.sql` |
 
 - 관리자 화면(EMP-SCR-006)에서 등록·수정한다. 좌표를 바꿔도 `class_start.distance_meters`는 다시 계산하지 않는다.
 - 삭제하면 한 트랜잭션에서 함께 지운다(EMP-FR-012, #109): 이 기관의 `class_session`과 수업 단위 기록(`class_start`·`class_start_attempt`·`class_end`·`class_end_image`), 이 기관을 대조한 `day_start`·`day_end`가 있는 직원·날짜의 하루 기록 전체(`day_start`·`day_end`·`day_end_image`·`day_end_note`·`day_check_attempt`), 남는 하루의 이 기관 `day_end_note`·`day_check_attempt`. 사진 S3 객체는 커밋 뒤 지우고, 다른 행이 아직 쓰는 키는 남긴다.

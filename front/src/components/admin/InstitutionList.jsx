@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { institutionAdmin } from '../../data/attendanceAdminContent'
 import RegionTabs from './RegionTabs'
-import { ALL_REGIONS, regionLabel } from './institutionRegion'
+import { ALL_REGIONS, inSelectedRegion, regionLabel } from './institutionRegion'
 import { seriesDays, timeRange } from './seriesFormat'
 import './AdminForm.css'
 import './InstitutionList.css'
@@ -25,8 +25,7 @@ function InstitutionList({ institutions, selectedId, addButton, onAddClass, onEd
   const text = institutionAdmin
   const { columns } = text
   const normalized = query.trim().toLowerCase()
-  const inRegion =
-    region === ALL_REGIONS ? institutions : institutions.filter((institution) => institution.region === region)
+  const inRegion = institutions.filter((institution) => inSelectedRegion(region, institution.region))
   const shown = normalized ? inRegion.filter((institution) => matches(institution, normalized)) : inRegion
 
   return (

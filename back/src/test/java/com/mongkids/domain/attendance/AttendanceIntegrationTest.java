@@ -631,7 +631,7 @@ class AttendanceIntegrationTest {
 		String created = saveInstitution(admin, post("/api/v1/admin/institutions"), 37.6)
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.name").value("별빛유치원"))
-			.andExpect(jsonPath("$.data.region").value("YONGIN"))
+			.andExpect(jsonPath("$.data.region").value("SUJI"))
 			.andExpect(jsonPath("$.data.classSessionCount").value(0))
 			.andReturn().getResponse().getContentAsString();
 		Long newId = objectMapper.readTree(created).get("data").get("id").asLong();
@@ -658,7 +658,7 @@ class AttendanceIntegrationTest {
 		saveInstitution(admin, put("/api/v1/admin/institutions/{id}", institution.getId()), 37.51)
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.latitude").value(37.51))
-			.andExpect(jsonPath("$.data.region").value("YONGIN"))
+			.andExpect(jsonPath("$.data.region").value("SUJI"))
 			.andExpect(jsonPath("$.data.classSessionCount").value(4))
 			.andExpect(jsonPath("$.data.upcomingClassCount").value(3));
 		mockMvc.perform(get("/api/v1/admin/attendance/days").cookie(admin)
@@ -1003,7 +1003,7 @@ class AttendanceIntegrationTest {
 		return mockMvc.perform(request.cookie(cookie).contentType(MediaType.APPLICATION_JSON)
 			.content(objectMapper.writeValueAsString(Map.of(
 				"name", "별빛유치원", "address", "서울시 어딘가 2", "latitude", latitude, "longitude", INSTITUTION_LNG,
-				"region", "YONGIN"))));
+				"region", "SUJI"))));
 	}
 
 	private ResultActions createSessions(Cookie cookie, Long staffId, LocalDate firstDate, LocalDate lastDate,

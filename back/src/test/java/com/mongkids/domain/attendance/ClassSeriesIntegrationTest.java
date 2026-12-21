@@ -164,7 +164,7 @@ class ClassSeriesIntegrationTest {
 			.andExpect(jsonPath("$.data.length()").value(1))
 			.andExpect(jsonPath("$.data[0].seriesId").value(seriesId))
 			.andExpect(jsonPath("$.data[0].institutionName").value("해님어린이집"))
-			.andExpect(jsonPath("$.data[0].institutionRegion").value("YONGIN"))
+			.andExpect(jsonPath("$.data[0].institutionRegion").value("CHEOIN"))
 			.andExpect(jsonPath("$.data[0].daysOfWeek[0]").value("MONDAY"))
 			.andExpect(jsonPath("$.data[0].unassignedCount").value(3))
 			.andExpect(jsonPath("$.data[0].nextDate").value("2026-11-02"))
@@ -587,7 +587,7 @@ class ClassSeriesIntegrationTest {
 
 	private Institution institution(String name, double latitude) {
 		Institution institution = Institution.builder().name(name).address("서울시 어딘가").latitude(latitude)
-			.longitude(LNG).region(InstitutionRegion.YONGIN).build();
+			.longitude(LNG).region(InstitutionRegion.CHEOIN).build();
 		entityManager.persist(institution);
 		return institution;
 	}
