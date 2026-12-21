@@ -131,7 +131,7 @@ HTTP Response
 
 ## 8. 파일 저장소 (FR-008)
 
-사진은 S3에 저장하고 DB에는 객체 키만 둔다 ([schema.md](schema.md)). 업로드는 서버를 거치지 않는다.
+사진은 S3에 저장하고 DB에는 객체 키만 둔다 ([schema.md](schema.md)). 업로드는 서버를 거치지 않는다 ([ADR-011](../../docs/adr/ADR-011-photo-upload-presigned-url.md)).
 
 ```
 [작성 화면] → POST /api/v1/posts/image-upload-urls 또는 /api/v1/lab-posts/image-upload-urls (contentType, size)
@@ -152,5 +152,5 @@ HTTP Response
 | 설정 | `app.storage.bucket`(`AWS_S3_BUCKET`), `region`(`AWS_REGION`, 기본 ap-northeast-2), `public-base-url`(`STORAGE_PUBLIC_BASE_URL`), `upload-url-duration`(10분) |
 | 본문 정화 | `domain/post/service/PostContentSanitizer` (jsoup). 허용 목록·구조 규칙은 [api-guidelines.md](api-guidelines.md#7-게시물-api-fr-008). 프론트는 출력 전에 DOMPurify로 한 번 더 거른다 |
 | 테스트 | S3에 접속하지 않는다. 통합 테스트는 `@MockitoBean FileStorage` |
-| 정리 | 업로드 후 저장하지 않았거나 수정·삭제로 빠진 객체는 지우지 않는다 (후속: S3 수명 주기 규칙 등) |
+| 정리 | 업로드 후 저장하지 않았거나 수정·삭제로 빠진 객체는 지우지 않는다 ([ADR-002](../../docs/adr/ADR-002-s3-orphan-photo-cleanup.md) 현상 유지). 정리 방식과 같은 키 공유 방지는 후속 작업. 예외: 기관을 삭제하면 근태 수업 사진은 커밋 뒤 `FileStorage.delete`로 지운다 (EMP-FR-012) |
 | 서버 전달 | 수업 계획안 PDF(`plans/public/`, `plans/original/` → `class_plan`)는 공개 URL을 쓰지 않고 `FileStorage.open`으로 서버가 읽어 API 응답으로 전달한다. 원본 권한을 서버가 확인하고, 같은 출처라 pdf.js가 CORS 없이 읽는다 (FR-032, ADR-009). 운영 IAM 역할에 `s3:GetObject`가 필요하다 |
