@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import {
   consultationAdmin,
   consultationStatuses,
+  consultationTitle,
   consultationTypes,
   institutionFields,
   personalFields,
@@ -32,8 +33,9 @@ function toRows(detail) {
     .filter((row) => !isEmpty(row.value))
 }
 
-// 상담 신청 상세 (FR-004)와 처리 상태 버튼 (FR-026). saving이면 상태 버튼을 잠근다
-function ConsultationDetail({ detail, saving, onStatusChange }) {
+// 상담 신청 상세 (FR-004)와 처리 상태 버튼 (FR-026), 삭제 버튼 (FR-035). saving이면 버튼을 잠근다.
+// onDelete()는 확인 창을 연다
+function ConsultationDetail({ detail, saving, onStatusChange, onDelete }) {
   const sectionRef = useRef(null)
 
   // 모바일에서는 상세가 목록 아래에 있어 고른 뒤 보이도록 옮겨 준다
@@ -52,9 +54,7 @@ function ConsultationDetail({ detail, saving, onStatusChange }) {
             {type.label}
             {consultationAdmin.typeSuffix}
           </AdminBadge>
-          <h2 className="consultation-detail__title">
-            {detail.institution?.institutionName ?? detail.personal?.guardianName ?? detail.quote?.institutionName}
-          </h2>
+          <h2 className="consultation-detail__title">{consultationTitle(detail)}</h2>
           <p className="consultation-detail__meta">
             {consultationAdmin.receivedAt} {formatDateTime(detail.createdAt)}
           </p>
@@ -110,6 +110,10 @@ function ConsultationDetail({ detail, saving, onStatusChange }) {
           </li>
         )}
       </ul>
+
+      <button type="button" className="consultation-detail__delete" disabled={saving} onClick={onDelete}>
+        {consultationAdmin.delete}
+      </button>
     </section>
   )
 }

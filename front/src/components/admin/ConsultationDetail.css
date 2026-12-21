@@ -117,3 +117,20 @@
   color: var(--text-sub);
   font-size: 13px;
 }
+
+.consultation-detail__delete {
+  align-self: flex-end;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--danger-border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.consultation-detail__delete:disabled {
+  cursor: wait;
+}
