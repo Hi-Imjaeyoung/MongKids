@@ -83,7 +83,7 @@ for file in index.html robots.txt sitemap.xml; do aws s3 cp "dist/$file" "s3://m
 aws cloudfront create-invalidation --distribution-id E1AWEJNTIYBX5U --paths "/index.html" "/robots.txt" "/sitemap.xml"
 ```
 
-백엔드 배포는 `main`에 `back/**` 변경이 반영되면 GitHub Actions(`.github/workflows/back.yml`)가 jar를 S3에 올리고, SSM으로 서버의 `/opt/mongkiz/deploy.sh {sha}`를 실행한다. `deploy.sh`는 jar 교체 → 재시작 → `/actuator/health` 확인 순서로 진행하고, 실패하면 직전 jar로 되돌린다. 직접 배포해야 할 때(`back/`에서 `./gradlew build` 후):
+백엔드 배포는 `main`에 `back/**` 변경(`back/docs/**` 제외)이 반영되면 GitHub Actions(`.github/workflows/back.yml`)가 jar를 S3에 올리고, SSM으로 서버의 `/opt/mongkiz/deploy.sh {sha}`를 실행한다. `deploy.sh`는 jar 교체 → 재시작 → `/actuator/health` 확인 순서로 진행하고, 실패하면 직전 jar로 되돌린다. 직접 배포해야 할 때(`back/`에서 `./gradlew build` 후):
 
 ```bash
 aws s3 cp build/libs/mongkids-0.0.1-SNAPSHOT.jar s3://mongkiz-back-artifacts/releases/{sha}.jar
