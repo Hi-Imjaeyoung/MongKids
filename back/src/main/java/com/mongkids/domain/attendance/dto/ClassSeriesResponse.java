@@ -12,7 +12,7 @@ import com.mongkids.domain.member.entity.Member;
 /**
  * 정기 수업 한 건 (EMP-FR-024). 기관 표의 정기 수업 정보 모달과 묶음 수정(EMP-FR-026) 초기값으로 쓴다.
  *
- * @param maxLastDate 늘릴 수 있는 마지막 종료일 (시작일부터 1년)
+ * @param maxLastDate 늘릴 수 있는 마지막 종료일 (시작일부터 2년)
  * @param staffId     담당 직원. null이면 미정
  * @param upcomingCount 오늘 이후 회차 (오늘은 시작 시각 전)
  * @param unassignedUpcomingCount 그 가운데 직원 미정 회차

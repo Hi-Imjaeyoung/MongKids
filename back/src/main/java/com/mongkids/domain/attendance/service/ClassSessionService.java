@@ -45,8 +45,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ClassSessionService {
 
-	// 한 번에 등록할 수 있는 기간 (2026-11-26 6개월 → 1년, EMP-FR-024)
-	static final int MAX_REPEAT_MONTHS = 12;
+	// 한 번에 등록할 수 있는 기간 (2026-11-26 6개월 → 1년, 2026-12-17 → 2년, EMP-FR-024). 묶음 수정(EMP-FR-026)도 같다
+	static final int MAX_REPEAT_MONTHS = 24;
 
 	private final ClassSessionRepository classSessionRepository;
 	private final ClassSeriesRepository classSeriesRepository;
