@@ -80,7 +80,21 @@ export const consultationAdmin = {
   privacyAgreedAt: '개인정보 수집 동의',
   healthAgreedAt: '건강정보 수집 동의',
   typeSuffix: ' 상담',
+  delete: '신청 삭제',
+  // 삭제 확인 창 (FR-035)
+  deleteDialog: {
+    title: '이 상담 신청을 삭제할까요?',
+    closeLabel: '닫기',
+    warning: '신청 내용이 모두 지워지고 되돌릴 수 없어요.',
+    cancel: '취소',
+    submit: '삭제',
+    deleting: '삭제하는 중…',
+  },
 }
+
+// 신청자 이름 (기관·단체명 또는 보호자 이름)
+export const consultationTitle = (detail) =>
+  detail.institution?.institutionName ?? detail.personal?.guardianName ?? detail.quote?.institutionName
 
 // 유형별 상세 항목. format이 없으면 값을 그대로 보여 준다
 export const institutionFields = [

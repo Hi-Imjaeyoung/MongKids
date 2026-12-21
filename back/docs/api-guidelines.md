@@ -235,7 +235,7 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) {
 - 답글 `content`: 일반 텍스트, 공백만은 안 됨, 1,000자 이내(400 `C001`).
 - 없거나 삭제된 후기 `R001`(404).
 
-## 10. 관리자 API (SCR-014: FR-004, FR-005, FR-021, FR-022, FR-026, FR-029)
+## 10. 관리자 API (SCR-014: FR-004, FR-005, FR-021, FR-022, FR-026, FR-029, FR-035)
 
 관리자 화면 전용 API는 `/api/v1/admin/**`에 모은다. 모두 인증이 필요하고(비로그인 401 `A001`), 각 Service가 `MemberService.validateAdmin`으로 DB의 현재 역할이 `ADMIN`인지 확인한다(직원 `STAFF`도 403 `A002`). 후기 답글(FR-017)은 SCR-012 카드에서 입력하므로 §9의 `/api/v1/reviews/{reviewId}/reply`를 쓴다.
 
@@ -244,6 +244,7 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) {
 | GET | `/api/v1/admin/consultations?type=&status=&page=&size=` | 상담 신청 최근 접수 순 목록 (`PageResponse<ConsultationSummaryResponse>`). 기본 `size` 20, 최대 100 |
 | GET | `/api/v1/admin/consultations/{consultationId}` | 상세 (`ConsultationDetailResponse`) |
 | PUT | `/api/v1/admin/consultations/{consultationId}/status` | 처리 상태 변경 `{status}` → `ConsultationDetailResponse` |
+| DELETE | `/api/v1/admin/consultations/{consultationId}` | 신청 한 건 완전 삭제 (FR-035, 유형별 항목·아이 정보 포함, 복구 불가). 커밋 뒤 신규 건수를 다시 보낸다. 없으면 404 `S001` |
 | GET | `/api/v1/admin/consultations/new-count/stream` | 신규(`RECEIVED`) 상담 건수 실시간 구독 (SSE, `text/event-stream`). `ApiResponse` 래퍼를 쓰지 않는다 |
 | GET | `/api/v1/admin/reviews?type=&hiddenOnly=&page=&size=` | 숨긴 후기를 포함한 최신순 목록 (`PageResponse<AdminReviewResponse>`). `hiddenOnly=true`면 숨긴 것만 |
 | PUT | `/api/v1/admin/reviews/{reviewId}/hidden` | 숨김 `{hidden: true}`·다시 공개 `{hidden: false}` → `AdminReviewResponse` |
