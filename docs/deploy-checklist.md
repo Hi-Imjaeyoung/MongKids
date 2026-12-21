@@ -407,7 +407,7 @@ DDL 변경 없음. 사진 S3 삭제에 새 권한이 필요하다.
 서버는 방문자를 세지 않고, GA4 Data API(`runReport`, `activeUsers`)로 이번 주 요일별 방문자를 읽는다. 서비스 계정 키로 서버가 직접 인증한다(새 의존성 없음). 설정이 없거나 실패하면 대시보드 방문자 칸만 비고 경고 로그(`GoogleAnalyticsClient`)를 남긴다.
 
 준비 (사용자)
-- [ ] 0. 수집 코드(`front/src/api/analytics.js`, NFR-007): 새 개인정보처리방침 시행일(배포 7일 뒤)에 저장소 Variables에 `VITE_GA_MEASUREMENT_ID`(측정 ID `G-…`)를 넣고 `front` 워크플로를 다시 실행한다. 그 전까지 방문자는 0명. GA 데이터 스트림의 향상된 측정에서 "브라우저 기록 이벤트를 기반으로 한 페이지 변경"은 끈다(화면 이동을 코드가 직접 보내 중복된다). 데이터 보관 기간은 방침과 같게 2개월로 둔다
+- [ ] 0. 수집 코드(`front/src/api/analytics.js`, NFR-007): 저장소 Variables의 `VITE_GA_MEASUREMENT_ID`(측정 ID `G-…`, 2026-12-21 등록)로 켜지고, 개인정보처리방침 시행일 2026-12-28 0시(한국 시간)부터 자동으로 수집한다(`COLLECT_FROM`). 그 전까지 방문자는 0명. 28일 이후 GA 실시간 보고서에서 수신을 확인한다. GA 데이터 스트림의 향상된 측정에서 "브라우저 기록 이벤트를 기반으로 한 페이지 변경"은 끈다(화면 이동을 코드가 직접 보내 중복된다). 데이터 보관 기간은 방침과 같게 2개월로 둔다
 - [x] 1. GA4 속성: [analytics.google.com](https://analytics.google.com) → 관리 → 속성 만들기(시간대 대한민국, 통화 KRW) → 데이터 스트림 "웹", `https://mongkiz.com`. 측정 ID(`G-…`)는 수집 코드용 — 2026-12-21 완료
 - [x] 2. 속성 ID 확인: 관리 → 속성 설정 → 속성 세부정보의 **숫자** ID → `GA_PROPERTY_ID` — 2026-12-21 완료
 - [x] 3. Google Cloud: [console.cloud.google.com](https://console.cloud.google.com) → 프로젝트 만들기(예: `mongkiz-analytics`) → API 및 서비스 → 라이브러리 → **Google Analytics Data API** 사용 설정 — 2026-12-21 완료

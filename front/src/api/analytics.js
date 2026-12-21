@@ -1,5 +1,7 @@
 // Google Analytics 4 방문 통계 (NFR-007). 측정 ID가 없으면(로컬 등) 스크립트를 불러오지 않는다.
 const MEASUREMENT_ID = import.meta.env.VITE_GA_MEASUREMENT_ID
+// 개인정보처리방침 시행일(privacyContent.js effectiveDate) 0시(한국 시간) 전에는 수집하지 않는다
+const COLLECT_FROM = new Date('2026-12-28T00:00:00+09:00')
 
 // 고객 방문이 아닌 직원용 화면은 세지 않는다 (SCR-014 관리자, EMP-SCR-001 수업 체크)
 const EXCLUDED_PATHS = ['/admin', '/attendance']
@@ -37,7 +39,7 @@ function load() {
 }
 
 export function trackPageView(pathname) {
-  if (!MEASUREMENT_ID) return
+  if (!MEASUREMENT_ID || Date.now() < COLLECT_FROM.getTime()) return
   const excluded = EXCLUDED_PATHS.includes(pathname)
   // 이미 불러온 뒤 직원용 화면으로 옮겨 가면 자동 이벤트(체류 시간 등)도 멈춘다
   window[`ga-disable-${MEASUREMENT_ID}`] = excluded
