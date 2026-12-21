@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
+import { trackPageView } from './api/analytics'
 import { fetchMyInfo, logout } from './api/auth'
 import LoginModal from './components/auth/LoginModal'
 import InstitutionConsultationModal from './components/consultation/InstitutionConsultationModal'
@@ -104,6 +105,11 @@ function App() {
     if (target) target.scrollIntoView()
     else window.scrollTo(0, 0)
   }, [pathname, hash])
+
+  // 방문 통계 (NFR-007). 화면 제목(usePageMeta)이 바뀐 뒤에 보낸다
+  useEffect(() => {
+    trackPageView(pathname)
+  }, [pathname])
 
   // 하단 상담 바가 없는 화면은 바 높이만큼 비워 둔 여백(--mobile-cta-height)도 없앤다
   const showMobileCta = hasMobileCta(pathname)

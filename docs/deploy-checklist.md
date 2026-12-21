@@ -153,7 +153,7 @@ aws ssm send-command --instance-ids i-01a62a936805035e1 --document-name AWS-RunS
 - [x] `AWS_S3_BUCKET`, `AWS_REGION`, `STORAGE_PUBLIC_BASE_URL` (자격 증명은 인스턴스 역할)
 - [x] `ORIGIN_VERIFY` (CloudFront 오리진 커스텀 헤더와 같은 값)
 - [x] `MAIL_FROM`, `MAIL_ADMIN_TO` = `official@mongkiz.com` (2026-12-03, 개인 상담 관리자 요약 메일, 아래 Q. 둘 중 하나라도 없으면 메일만 보내지 않고 기동은 된다)
-- [ ] `GA_PROPERTY_ID`, `GA_CLIENT_EMAIL`, `GA_PRIVATE_KEY`(SecureString) (관리자 대시보드 방문자 수, 아래 R. 하나라도 없으면 방문자 칸만 비고 기동은 된다)
+- [x] `GA_PROPERTY_ID`, `GA_CLIENT_EMAIL`, `GA_PRIVATE_KEY`(SecureString) (관리자 대시보드 방문자 수, 아래 R. 하나라도 없으면 방문자 칸만 비고 기동은 된다) — 2026-12-21 등록
 - 운영 DB 스키마를 처음 만들 때만 `SPRING_JPA_HIBERNATE_DDL_AUTO=update`를 넣고 기동한 뒤 지웠다 (2026-10-22)
 
 ## F. 정적 파일 캐시
@@ -407,19 +407,19 @@ DDL 변경 없음. 사진 S3 삭제에 새 권한이 필요하다.
 서버는 방문자를 세지 않고, GA4 Data API(`runReport`, `activeUsers`)로 이번 주 요일별 방문자를 읽는다. 서비스 계정 키로 서버가 직접 인증한다(새 의존성 없음). 설정이 없거나 실패하면 대시보드 방문자 칸만 비고 경고 로그(`GoogleAnalyticsClient`)를 남긴다.
 
 준비 (사용자)
-- [ ] 0. 홈페이지에 GA4 수집 코드(gtag)가 있는지 확인. 2026-12-17 기준 프론트에 없다 → 넣기 전까지 방문자는 0명. 넣는 작업은 프론트 변경(NFR-007)으로 따로 한다
-- [ ] 1. GA4 속성: [analytics.google.com](https://analytics.google.com) → 관리 → 속성 만들기(시간대 대한민국, 통화 KRW) → 데이터 스트림 "웹", `https://mongkiz.com`. 측정 ID(`G-…`)는 수집 코드용
-- [ ] 2. 속성 ID 확인: 관리 → 속성 설정 → 속성 세부정보의 **숫자** ID → `GA_PROPERTY_ID`
-- [ ] 3. Google Cloud: [console.cloud.google.com](https://console.cloud.google.com) → 프로젝트 만들기(예: `mongkiz-analytics`) → API 및 서비스 → 라이브러리 → **Google Analytics Data API** 사용 설정
-- [ ] 4. 서비스 계정: IAM 및 관리자 → 서비스 계정 → 만들기(예: `mongkiz-ga-reader`, 프로젝트 역할은 주지 않음) → 키 → 키 추가 → JSON. 받은 파일은 저장소 밖에 두고 등록 뒤 지운다. 이메일(`…@….iam.gserviceaccount.com`) → `GA_CLIENT_EMAIL`
+- [ ] 0. 수집 코드(`front/src/api/analytics.js`, NFR-007): 새 개인정보처리방침 시행일(배포 7일 뒤)에 저장소 Variables에 `VITE_GA_MEASUREMENT_ID`(측정 ID `G-…`)를 넣고 `front` 워크플로를 다시 실행한다. 그 전까지 방문자는 0명. GA 데이터 스트림의 향상된 측정에서 "브라우저 기록 이벤트를 기반으로 한 페이지 변경"은 끈다(화면 이동을 코드가 직접 보내 중복된다). 데이터 보관 기간은 방침과 같게 2개월로 둔다
+- [x] 1. GA4 속성: [analytics.google.com](https://analytics.google.com) → 관리 → 속성 만들기(시간대 대한민국, 통화 KRW) → 데이터 스트림 "웹", `https://mongkiz.com`. 측정 ID(`G-…`)는 수집 코드용 — 2026-12-21 완료
+- [x] 2. 속성 ID 확인: 관리 → 속성 설정 → 속성 세부정보의 **숫자** ID → `GA_PROPERTY_ID` — 2026-12-21 완료
+- [x] 3. Google Cloud: [console.cloud.google.com](https://console.cloud.google.com) → 프로젝트 만들기(예: `mongkiz-analytics`) → API 및 서비스 → 라이브러리 → **Google Analytics Data API** 사용 설정 — 2026-12-21 완료
+- [x] 4. 서비스 계정: IAM 및 관리자 → 서비스 계정 → 만들기(예: `mongkiz-ga-reader`, 프로젝트 역할은 주지 않음) → 키 → 키 추가 → JSON. 받은 파일은 저장소 밖에 두고 등록 뒤 지운다. 이메일(`…@….iam.gserviceaccount.com`) → `GA_CLIENT_EMAIL` — 2026-12-21 완료
    - 조직 정책으로 키 만들기가 막혀 있으면(`iam.disableServiceAccountKeyCreation`) 그 프로젝트에서 정책을 풀어야 한다
-- [ ] 5. GA 권한: GA 관리 → 속성 액세스 관리 → `+` → 사용자 추가 → 서비스 계정 이메일, 역할 **뷰어**, "이메일로 새 사용자에게 알림" 끔
-- [ ] 6. 키를 한 줄로 바꾸기 (Git Bash, JSON 파일이 있는 폴더). 운영 환경 파일은 값의 줄바꿈·역슬래시가 깨지므로 BEGIN·END 줄과 줄바꿈을 뺀 base64 본문만 쓴다
+- [x] 5. GA 권한: GA 관리 → 속성 액세스 관리 → `+` → 사용자 추가 → 서비스 계정 이메일, 역할 **뷰어**, "이메일로 새 사용자에게 알림" 끔 — 2026-12-21 완료
+- [x] 6. 키를 한 줄로 바꾸기 (Git Bash, JSON 파일이 있는 폴더). 운영 환경 파일은 값의 줄바꿈·역슬래시가 깨지므로 BEGIN·END 줄과 줄바꿈을 뺀 base64 본문만 쓴다 — 2026-12-21 완료
    ```bash
    python -c "import json,sys; k=json.load(open(sys.argv[1]))['private_key']; print(''.join(l for l in k.splitlines() if 'PRIVATE KEY' not in l), end='')" 키파일.json > ga-key.txt
    ```
 - [ ] 7. 로컬: `back/.env`에 `GA_PROPERTY_ID=…`, `GA_CLIENT_EMAIL=…`, `GA_PRIVATE_KEY=`(ga-key.txt 내용) → `bootRun` → `/admin` 대시보드 방문자 칸 확인
-- [ ] 8. 운영: Parameter Store 등록 (Git Bash에서는 `MSYS_NO_PATHCONV=1`)
+- [x] 8. 운영: Parameter Store 등록 (Git Bash에서는 `MSYS_NO_PATHCONV=1`) — 2026-12-21 완료
    ```bash
    MSYS_NO_PATHCONV=1 aws ssm put-parameter --name /mongkiz/prod/GA_PROPERTY_ID --type String --value "123456789"
    MSYS_NO_PATHCONV=1 aws ssm put-parameter --name /mongkiz/prod/GA_CLIENT_EMAIL --type String --value "mongkiz-ga-reader@….iam.gserviceaccount.com"
